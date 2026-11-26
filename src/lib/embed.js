@@ -5,37 +5,50 @@ env.allowLocalModels = true;
 env.cacheDir = './data/models';
 
 /**
- * Multilingual: a German, Dutch or French posting lands near an English resume
- * that describes the same work. all-MiniLM-L6-v2, used before, scored those
- * barely above a forklift job. Stored vectors are tied to the model; rank.js
- * re-embeds everything when EMBED_MODEL changes.
+ * The profile's "Posting languages" setting (want.posting_languages) picks one.
+ *
+ * any: multilingual, the default. A German, Dutch or French posting lands near
+ *   an English resume describing the same work; MiniLM scored those barely
+ *   above a forklift job. E5 expects a "query: " or "passage: " prefix;
+ *   "query: " on both sides agreed best with the LLM's fit scores (0.40 vs
+ *   0.27). Its similarities sit in a narrow band (mean 0.92, sd 0.013 over 400
+ *   real postings), so they are mapped onto MiniLM's spread (mean 0.55, sd
+ *   0.095), which the structured weights in match.js were tuned against;
+ *   unmapped, a place or title bonus would swamp the text match.
+ * english: about twice as fast and a 23 MB download instead of 130 MB, but
+ *   effectively English-only. Its scale is the one the weights were tuned on.
+ *
+ * Stored vectors are tied to the model; rank.js re-embeds after a switch.
  */
-export const EMBED_MODEL = 'Xenova/multilingual-e5-small';
-/** Chunks stay well under E5's 512-token limit. */
+export const MODELS = {
+  any: { id: 'Xenova/multilingual-e5-small', prefix: 'query: ', toScore: (cos) => 7.14 * cos - 6.0 },
+  english: { id: 'Xenova/all-MiniLM-L6-v2', prefix: '', toScore: (cos) => cos },
+};
+export const modelKey = (want = {}) => (want.posting_languages === 'english' ? 'english' : 'any');
+
+/** Chunks stay under both models' limits (MiniLM reads ~1,000 characters). */
 export const CHUNK = 900;
-// E5 expects a "query: " or "passage: " prefix. "query: " on both sides agreed
-// best with the LLM's fit scores on already-scored postings (0.40 vs 0.27).
-const PREFIX = 'query: ';
+let model = MODELS.any;
 let extractor;
 
+export function useModel(key) {
+  const next = MODELS[key] ?? MODELS.any;
+  if (next !== model) { model = next; extractor = undefined; }
+  return model;
+}
+
 export async function getExtractor() {
-  extractor ??= await pipeline('feature-extraction', EMBED_MODEL, { dtype: 'q8' });
+  extractor ??= await pipeline('feature-extraction', model.id, { dtype: 'q8' });
   return extractor;
 }
 
 export async function embed(text) {
   const fx = await getExtractor();
-  const out = await fx(PREFIX + text.slice(0, CHUNK * 2), { pooling: 'mean', normalize: true });
+  const out = await fx(model.prefix + text.slice(0, CHUNK * 2), { pooling: 'mean', normalize: true });
   return Array.from(out.data);
 }
 
-/**
- * E5 similarities sit in a narrow band (mean 0.92, sd 0.013 over 400 real
- * postings). The structured weights in match.js add to this number and were
- * tuned against MiniLM's spread (mean 0.55, sd 0.095), so map onto that, or a
- * place or title bonus would swamp the text match entirely.
- */
-export const toScore = (cos) => 7.14 * cos - 6.0;
+export const toScore = (cos) => model.toScore(cos);
 
 export async function embedMany(texts) {
   const out = [];

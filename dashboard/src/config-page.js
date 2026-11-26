@@ -88,6 +88,11 @@ textarea.prose{font-family:inherit;font-size:14px}
 .indblk:first-child{margin-top:0}
 .indhd{font-size:13px;font-weight:600;margin-bottom:9px}
 .indblk label{margin-top:11px}
+details.adv{border-top:1px solid var(--line);padding-top:12px}
+details.adv summary{cursor:pointer;font-weight:600;font-size:13.5px;color:var(--muted)}
+details.adv[open] summary{margin-bottom:10px}
+details.adv .row{align-items:flex-start;margin-top:8px}
+details.adv .row input{margin-top:3px}
 .placepick{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .placepick select{border:1px solid var(--line2);border-radius:var(--pill);
   padding:7px 11px;background:var(--surface);font-size:13px;max-width:190px}
@@ -209,6 +214,13 @@ ${appbar("config")}
           <textarea id="f_notes" class="prose" rows="3"></textarea></div>
         <div><label for="f_stack">Skills and stack <span class="opt">one per line</span></label>
           <textarea id="f_stack" rows="5"></textarea></div>
+        <details class="adv"><summary>Advanced</summary>
+          <div><label>Posting languages</label>
+            <div class="row"><input type="radio" name="f_langs" id="f_langs_any" value="any"><label for="f_langs_any"><b>Any language</b> (recommended): a posting in German, French, Japanese and so on is matched against your resume too.</label></div>
+            <div class="row"><input type="radio" name="f_langs" id="f_langs_en" value="english"><label for="f_langs_en"><b>English only</b>: ranks about twice as fast, but postings in other languages rarely reach your shortlist.</label></div>
+            <div class="sub">After a change, the next nightly run re-reads every saved posting once, which takes a few extra minutes.</div>
+          </div>
+        </details>
       </div>
     </section>
 
@@ -495,6 +507,7 @@ function fill(p){
   $('f_remote').checked=w.remote_ok!==false;
   $('f_seniority').value=w.seniority||''; $('f_notes').value=w.notes||'';
   $('f_stack').value=toLines(w.stack);
+  $(w.posting_languages==='english'?'f_langs_en':'f_langs_any').checked=true;
   $('f_target_companies').value=toLines(w.target_companies);
   $('f_suggested_companies').value=toLines(w.suggested_companies);
   paintIndustries(w.industries||[],w.industry_companies||{},w.sub_industries||[]);
@@ -542,6 +555,7 @@ function collect(){
   p.want.seniority=$('f_seniority').value.trim();
   p.want.notes=$('f_notes').value.trim();
   p.want.stack=fromLines($('f_stack').value);
+  p.want.posting_languages=$('f_langs_en').checked?'english':'any';
   p.want.target_companies=fromLines($('f_target_companies').value);
   p.want.suggested_companies=fromLines($('f_suggested_companies').value);
   p.want.industries=pickedIndustries();

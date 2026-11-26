@@ -1,7 +1,7 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { open, toBlob, fromBlob } from './db.js';
 import { sources } from './sources/index.js';
-import { embed, chunk, dot, blend, normalize, toScore, EMBED_MODEL } from './lib/embed.js';
+import { embed, chunk, dot, blend, normalize, toScore, useModel, modelKey } from './lib/embed.js';
 import {
   adjustScore, industryCompanies, industryLabel, subIndustryLabel, picksOf, placeLabel,
 } from './lib/match.js';
@@ -88,7 +88,9 @@ if (!headerText && !resume) {
 
 const db = open();
 
-// Vectors from different models are not comparable: re-embed after a switch.
+// The profile's "Posting languages" picks the model. Vectors from different
+// models are not comparable, so a switch re-embeds everything once.
+const { id: EMBED_MODEL } = useModel(modelKey(want));
 db.exec('CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
 if (db.prepare("SELECT value FROM meta WHERE key = 'embed_model'").get()?.value !== EMBED_MODEL) {
   const { changes } = db.prepare('UPDATE jobs SET embedding = NULL WHERE embedding IS NOT NULL').run();

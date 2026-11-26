@@ -309,4 +309,13 @@ const both = () => ({ ...env(), GROQ_API_KEY: 'g' });
 t.ok('a PDF prompt asks for the full resume text',
   buildParsePrompt({ expectations: 'x', echoResume: true }).includes('full resume as plain text'));
 
+
+t.section('posting languages survive a re-parse');
+{
+  const before = { want: { posting_languages: 'english', titles: { primary: ['Analyst'] } } };
+  const after = mergeParsed(before, normaliseParsed({ want: { primary_titles: ['Lead Analyst'] } }), {});
+  t.is('the English-only choice is kept', after.want.posting_languages, 'english');
+  t.eq('while the parsed titles still win', after.want.titles.primary, ['Lead Analyst']);
+}
+
 t.done();

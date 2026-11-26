@@ -6,7 +6,7 @@
  * is that the maths around the model is right, because a normalisation slip
  * turns cosine similarity into a meaningless number that still sorts.
  */
-import { chunk, dot, normalize, blend, CHUNK, toScore, EMBED_MODEL } from '../src/lib/embed.js';
+import { chunk, dot, normalize, blend, CHUNK, toScore, MODELS, modelKey, useModel } from '../src/lib/embed.js';
 import { suite } from './helpers.mjs';
 
 const t = suite('embed: chunking and vector maths');
@@ -72,14 +72,30 @@ t.eq('a missing body returns the header unchanged', blend([1, 0], null), [1, 0])
 t.eq('an undefined body returns the header unchanged', blend([0, 1], undefined), [0, 1]);
 
 
-t.section('model and score scale');
-t.ok('the ranking model is multilingual', /multilingual/.test(EMBED_MODEL));
+t.section('choosing the model from the profile');
+t.is('no setting: multilingual', modelKey({}), 'any');
+t.is('no want at all: multilingual', modelKey(undefined), 'any');
+t.is('"any": multilingual', modelKey({ posting_languages: 'any' }), 'any');
+t.is('"english": English-only', modelKey({ posting_languages: 'english' }), 'english');
+t.is('anything unexpected falls back to multilingual', modelKey({ posting_languages: 'klingon' }), 'any');
+t.ok('the default model is multilingual', /multilingual/.test(MODELS.any.id));
+t.ok('the English option is MiniLM', /MiniLM/.test(MODELS.english.id));
+t.is('E5 is given its query prefix', MODELS.any.prefix, 'query: ');
+t.is('MiniLM gets no prefix', MODELS.english.prefix, '');
+
+t.section('score scale');
 // Measured over 400 real postings: E5 mean 0.918, sd 0.013. The structured
 // weights in match.js were tuned for MiniLM's mean 0.55, sd 0.095.
-t.ok("a typical E5 similarity lands near MiniLM's typical 0.55", close(toScore(0.918), 0.55, 0.01));
+const e5 = MODELS.any.toScore;
+t.ok("a typical E5 similarity lands near MiniLM's typical 0.55", close(e5(0.918), 0.55, 0.01));
 t.ok('one E5 standard deviation becomes one MiniLM standard deviation',
-  close(toScore(0.931) - toScore(0.918), 0.093, 0.005));
-t.ok('the best E5 match seen (0.947) stays below 1', toScore(0.947) < 1);
-t.ok('order is kept', toScore(0.9) < toScore(0.91));
+  close(e5(0.931) - e5(0.918), 0.093, 0.005));
+t.ok('the best E5 match seen (0.947) stays below 1', e5(0.947) < 1);
+t.ok('order is kept', e5(0.9) < e5(0.91));
+t.is('MiniLM scores pass through unchanged', MODELS.english.toScore(0.55), 0.55);
+t.is('useModel returns the chosen model', useModel('english'), MODELS.english);
+t.is('toScore follows the chosen model', toScore(0.55), 0.55);
+t.is('an unknown key selects multilingual', useModel('nope'), MODELS.any);
+t.ok('and toScore follows it back', close(toScore(0.918), 0.55, 0.01));
 
 t.done();

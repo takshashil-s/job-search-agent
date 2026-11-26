@@ -151,7 +151,10 @@ near an English resume describing the same work; `all-MiniLM-L6-v2`, used
 before, scored those barely above unrelated jobs. Every text gets a `query: `
 prefix (on both sides it agreed best with the LLM's fit scores), and the raw
 similarity is rescaled (`toScore` in `src/lib/embed.js`) onto the spread the
-structured weights below were tuned for. Changing the model re-embeds every
+structured weights below were tuned for. The profile's **Posting languages** setting
+(`want.posting_languages`, under Advanced on `/config`) can switch to
+`all-MiniLM-L6-v2` instead: English-only, about twice as fast, 23 MB, and on
+the scale the weights were tuned for. Changing the model re-embeds every
 posting once (the model name is kept in the `meta` table). Text is embedded in
 ~900-char chunks, so a 5,000-char description is not embedded in one pass:
 

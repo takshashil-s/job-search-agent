@@ -179,6 +179,12 @@ To track a new set of employers straight away: open
 `https://github.com/<you>/job-search-agent/actions` → **Weekly company
 discovery** → **Run workflow**.
 
+**Searching only English-language postings?** Under **What you want** →
+**Advanced** on the profile page, you can switch **Posting languages** from
+*Any language* (the default) to *English only*. Ranking is then about twice as
+fast, but postings in other languages rarely reach your shortlist. The next
+nightly run after a change takes a few extra minutes.
+
 To change a key or the email address, run `npm run setup` again. Press Enter
 to keep each answer you don't want to change.
 
