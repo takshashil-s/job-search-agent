@@ -103,6 +103,15 @@ Everything else it does by itself: creating your dashboard, saving every key
 in both places, and starting the first search. The first search takes 10 to
 20 minutes, and your first email arrives within about an hour.
 
+A whole setup looks like this (your answers are highlighted):
+
+<img src="docs/images/setup.png" alt="A terminal running npm run setup through its eight steps" width="680">
+
+And this is your profile page after you write your expectations and drop in
+your resume. Everything below the blue summary is filled in for you to check:
+
+![The profile page after a resume upload, with the parsed summary](docs/images/profile-page.png)
+
 **If setup stops with a ✖**, it says what to fix. Fix it and run
 `npm run setup` again. It keeps everything already done and carries on from
 there.
@@ -143,9 +152,16 @@ Forgot your workers.dev name? It's shown on the Cloudflare dashboard under
   gap, and whether the posting says it sponsors visas. Two flags are worth
   acting on at once: **NO sponsorship** when you need a visa (skip it), and
   **level: above** (probably too senior).
+
+  <img src="docs/images/email.png" alt="The morning email: roles with fit scores, verdicts, sponsorship and the main gap" width="620">
+
 - **Use the dashboard** (`https://job-search-agent.<name>.workers.dev`) to mark roles *Applied*, *Interviewing*, *Offer*,
   *Rejected* or *Not for me*. Marked roles stop appearing in the email. Roles
   you never touch are cleared from the inbox after 14 days.
+
+  ![The dashboard: an inbox of roles with fit rings, tags and buttons to mark each one](docs/images/dashboard.png)
+
+The screenshots use a made-up person and made-up employers.
 
 Your dashboard's address and password are shown at the end of setup. The
 password is also saved in the `.env` file in your project folder, as

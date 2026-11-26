@@ -7,6 +7,8 @@ the career site's own pages, only where robots.txt allows), ranks them
 against your resume with a local embedding model, and shortlists the handful
 worth a real look.
 
+![The dashboard, with sample roles](docs/images/dashboard.png)
+
 **Status: discovery, ranking, LLM scoring and nightly automation all working.**
 Form prefill is a Chrome extension (`extension/`) that fills the form in the
 tab you are already on. It never submits.

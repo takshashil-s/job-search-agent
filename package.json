@@ -29,7 +29,8 @@
     "preview": "node scripts/preview-dashboard.mjs",
     "fetch:profile": "node scripts/fetch-profile.mjs",
     "dash": "node scripts/wrangler-safe.mjs",
-    "deploy:dash": "node scripts/wrangler-safe.mjs deploy"
+    "deploy:dash": "node scripts/wrangler-safe.mjs deploy",
+    "screenshots": "node scripts/screenshots.mjs"
   },
   "dependencies": {
     "@huggingface/transformers": "^4.3.2",
