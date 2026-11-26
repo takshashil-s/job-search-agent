@@ -21,8 +21,8 @@ const OUT = 'docs/images';
 mkdirSync(OUT, { recursive: true });
 
 // ---- a made-up candidate -------------------------------------------------
-const RESUME = `Alex Morgan
-alex.morgan@example.com | +1 555 010 0000 | Bengaluru, India
+const RESUME = `Takshashil Shambharkar
+takshashil@example.com | +1 555 010 0000 | Bengaluru, India
 
 Senior Product Analyst, Contoso (2021-present)
 - Lead analytics for the payments product; manage three analysts.
@@ -37,7 +37,7 @@ const EXPECTATIONS = `Lead Product Analyst or Analytics Manager roles. Berlin, A
 
 const parsed = normaliseParsed({
   resume_text: RESUME,
-  identity: { name: 'Alex Morgan', email: 'alex.morgan@example.com', phone: '+1 555 010 0000',
+  identity: { name: 'Takshashil Shambharkar', email: 'takshashil@example.com', phone: '+1 555 010 0000',
     location: 'Bengaluru, India', linkedin: 'https://www.linkedin.com/in/example', github: '', portfolio: '' },
   candidate: {
     summary: 'Product analyst with eight years in payments and SaaS analytics, leading a small team and an experimentation programme.',
@@ -93,11 +93,11 @@ Run it again at any point: it keeps everything already done.
   ✓ Node 22.13.1, Git and the GitHub CLI are ready
 
 ━━ Step 2 of 8: GitHub ━━
-  Signed in to GitHub as "alex-morgan". Is this YOUR account? (Y/n): »y
-  ✓ Your repository: https://github.com/alex-morgan/job-search-agent
+  Signed in to GitHub as "takshashil-s". Is this YOUR account? (Y/n): »y
+  ✓ Your repository: https://github.com/takshashil-s/job-search-agent
 
 ━━ Step 3 of 8: Cloudflare ━━
-  Signed in to Cloudflare as "alex.morgan@example.com". Is this YOUR account? (Y/n): »y
+  Signed in to Cloudflare as "takshashil@example.com". Is this YOUR account? (Y/n): »y
   ✓ Signed in, and the dashboard is pinned to your account
   Creating your database...
   ✓ Database ready
@@ -120,7 +120,7 @@ Run it again at any point: it keeps everything already done.
 ━━ Step 5 of 8: Your dashboard ━━
   Deploying...
   Waiting for the address to come online (new ones take a few minutes)....
-  ✓ Dashboard: https://job-search-agent.alex-morgan.workers.dev
+  ✓ Dashboard: https://job-search-agent.takshashil-s.workers.dev
 
 ━━ Step 6 of 8: GitHub secrets ━━
   ✓ Secrets saved, and your dashboard settings pushed
@@ -184,7 +184,7 @@ const server = createServer((req, res) => {
   const path = req.url.split('?')[0];
   const send = (body) => { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify(body)); };
   if (path === '/api/roles') return send({ roles: apiRoles });
-  if (path === '/api/profile') return send({ values: { name: 'Alex Morgan' } });
+  if (path === '/api/profile') return send({ values: { name: 'Takshashil Shambharkar' } });
   if (path === '/api/config') return send({ profile: saved, updatedAt: saved ? hoursAgo(0) : null });
   if (path === '/api/parse') { saved = profile; return send({ ok: true, saved: true, profile, provider: 'gemini', updatedAt: hoursAgo(0) }); }
   if (path === '/email') { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); return res.end(emailHtml); }
@@ -210,7 +210,7 @@ const shot = async (page, name) => { await page.screenshot({ path: `${OUT}/${nam
   const page = await newPage(1280, 1180);
   await page.goto(`${base}/config`, { waitUntil: 'networkidle' });
   await page.fill('#f_expectations', EXPECTATIONS);
-  const resume = join(tmp, 'alex-morgan-resume.txt');
+  const resume = join(tmp, 'takshashil-shambharkar-resume.txt');
   writeFileSync(resume, RESUME);
   await page.setInputFiles('#f_file', resume);
   await page.waitForSelector('#parse_out:not([hidden])');

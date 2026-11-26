@@ -161,7 +161,7 @@ Forgot your workers.dev name? It's shown on the Cloudflare dashboard under
 
   ![The dashboard: an inbox of roles with fit rings, tags and buttons to mark each one](docs/images/dashboard.png)
 
-The screenshots use a made-up person and made-up employers.
+The screenshots use a sample profile and made-up employers.
 
 Your dashboard's address and password are shown at the end of setup. The
 password is also saved in the `.env` file in your project folder, as
