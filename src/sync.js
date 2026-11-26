@@ -29,7 +29,7 @@ const token = process.env.DASH_TOKEN || '';
 if (!url || !token) {
   console.error('Dashboard not configured — skipping sync.');
   console.error('  Add to .env (and to repository secrets for CI):');
-  console.error('    DASH_URL=https://job-agent-candidate.<your-subdomain>.workers.dev');
+  console.error('    DASH_URL=https://job-search-agent.<your-subdomain>.workers.dev');
   console.error('    DASH_TOKEN=<the same value you gave `wrangler secret put DASH_TOKEN`>');
   process.exit(0); // not a pipeline failure
 }

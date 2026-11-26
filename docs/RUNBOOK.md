@@ -28,7 +28,7 @@ and you only do F and G.
 ### 1. Install
 
 ```bash
-cd job-agent-candidate
+cd job-search-agent
 npm install
 ```
 
@@ -36,7 +36,7 @@ npm install
 
 Open the profile page:
 
-    https://job-agent-candidate.<subdomain>.workers.dev/config
+    https://job-search-agent.<subdomain>.workers.dev/config
 
 The first section, **Start here**, takes two things:
 
@@ -380,6 +380,9 @@ active state again clears it.
 
 ### Deploy it once — into the CANDIDATE's Cloudflare account
 
+`npm run setup` does everything in this section (and the repository
+secrets) for you. What follows is the same thing by hand.
+
 Wrangler deploys to whatever account the machine is logged in to, so on a
 machine someone else has used, it would silently deploy there. Every command
 below goes through `npm run dash`, which refuses unless `wrangler.toml` pins
@@ -390,8 +393,8 @@ npm run dash -- logout                 # drop any other Cloudflare login on this
 npm run dash -- login                  # sign in AS THE CANDIDATE
 npm run dash -- whoami                 # copy their Account ID into dashboard/wrangler.toml (account_id)
 
-npm run dash -- d1 create job-agent-candidate                      # paste database_id into wrangler.toml
-npm run dash -- d1 execute job-agent-candidate --remote --file=./schema.sql
+npm run dash -- d1 create job-search-agent                      # paste database_id into wrangler.toml
+npm run dash -- d1 execute job-search-agent --remote --file=./schema.sql
 npm run dash -- secret put DASH_TOKEN        # DASH_TOKEN is the NAME; type the value at the prompt
 npm run dash -- secret put GEMINI_API_KEY    # resume parsing on /config, and the extension's answer proxy
 npm run dash -- secret put GROQ_API_KEY      # optional: parse fallback for text when Gemini is busy
@@ -413,7 +416,7 @@ candidate (`gh auth status` shows who you are; `gh auth login` to switch).
 Then add to `.env` (and as repository secrets, so the nightly syncs):
 
 ```
-DASH_URL=https://job-agent-candidate.<subdomain>.workers.dev
+DASH_URL=https://job-search-agent.<subdomain>.workers.dev
 DASH_TOKEN=<the same value you typed at the prompt>
 ```
 

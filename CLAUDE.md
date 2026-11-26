@@ -17,6 +17,21 @@ source; everything comes from the profile.
 
 ## Onboarding a candidate
 
+`npm run setup` (scripts/setup.mjs) does all of this, interactively and
+idempotently. It confirms the gh and wrangler logins belong to the user, pins
+account_id and database_id in wrangler.toml, checks each key live (Gemini and
+Groq list-models, Gmail SMTP verify), saves keys to .env, deploys (handing
+the terminal to wrangler when a new account must register a workers.dev
+subdomain), sets secrets on both sides, opens `/config#token=…` (the page
+stores the token and strips the fragment), waits for a saved profile, then
+runs the weekly discovery and starts the nightly. Pure parsing lives in
+scripts/setup-lib.mjs, tested by test/setup.test.mjs with real CLI output.
+It exists because the first hand-run onboarding hit, in order: a lost `cd`,
+the wrong Cloudflare login, hand-pasted IDs, an unregistered subdomain behind
+a 404 onboarding link, and secrets typed twice in two places.
+
+By hand:
+
 1. Deploy the dashboard (`docs/RUNBOOK.md` → "Deploy it once"), including
    `npm run dash -- secret put GEMINI_API_KEY` (and optionally `GROQ_API_KEY`).
 2. Open `/config`, upload the resume, write the expectations. The parsed
@@ -69,7 +84,7 @@ source; everything comes from the profile.
 | Tests | 42 files (`npm test`, and every commit via the pre-commit hook) |
 | Nightly CI | 01:37 UTC, backstop 03:37 |
 | Weekly CI | Sat 20:23 UTC — company discovery |
-| Dashboard | Cloudflare Worker `job-agent-candidate` + D1 `job-agent-candidate` |
+| Dashboard | Cloudflare Worker `job-search-agent` + D1 `job-search-agent` |
 | Form prefill | Chrome extension, `extension/` — no CLI |
 
 ## Setting up on a new machine
@@ -93,7 +108,7 @@ GROQ_API_KEY=       # https://console.groq.com/keys
 SMTP_USER=          # the SENDING account
 SMTP_PASS=          # 16-char Gmail app password, 2FA on the SENDING account
 SMTP_TO=            # where the digest lands
-DASH_URL=https://job-agent-candidate.<subdomain>.workers.dev
+DASH_URL=https://job-search-agent.<subdomain>.workers.dev
 DASH_TOKEN=         # must match `wrangler secret put DASH_TOKEN`
 ```
 
@@ -398,4 +413,4 @@ the candidate's before the first commit.
 npm run deploy:dash        # checks the pinned account first; wrangler v3 pinned
 ```
 
-D1 database: `job-agent-candidate`; its id goes in `dashboard/wrangler.toml`.
+D1 database: `job-search-agent`; its id goes in `dashboard/wrangler.toml`.

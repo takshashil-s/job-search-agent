@@ -34,20 +34,21 @@ over 1,100 test checks green and a nightly that runs unattended.
 
 ## Quick start
 
-**New here? Follow [GETTING-STARTED.md](GETTING-STARTED.md)**: setup on
-your own accounts, step by step, in about 45 minutes. The summary:
+**New here? Follow [GETTING-STARTED.md](GETTING-STARTED.md).** With Node,
+Git and the GitHub CLI installed, it is four commands:
 
-0. Press **Use this template → Create a new repository** and make your copy
-   **Private** (a fork of a public repository cannot be private).
-1. Deploy the dashboard once — see [docs/RUNBOOK.md](docs/RUNBOOK.md),
-   "Deploy it once" (needs `DASH_TOKEN` and `GEMINI_API_KEY` as Worker secrets).
-2. Open `/config` on the dashboard, **upload the candidate's resume** (PDF,
-   DOCX or TXT) and **write their expectations in plain text** — roles,
-   places, remote/hybrid, salary, notice, visa situation, sectors or
-   employers to avoid. Both are parsed together and every profile field is
-   filled in and saved. Review, adjust, Save.
-3. Add the repository secrets and the nightly does the rest; it reads the
-   profile straight from the dashboard.
+```bash
+gh auth login
+gh repo create job-search-agent --template takshashil-s/job-search-agent --private --clone
+cd job-search-agent
+npm run setup
+```
+
+`npm run setup` confirms the GitHub and Cloudflare accounts are yours,
+creates and deploys the dashboard, checks and stores every key, opens your
+profile page (upload a resume, write your expectations in plain words, Save),
+and starts the first runs. It is safe to re-run; it resumes where it stopped.
+Use the template, not *Fork*: a fork of a public repository cannot be private.
 
 To run locally:
 

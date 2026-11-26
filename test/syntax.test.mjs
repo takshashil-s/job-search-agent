@@ -75,7 +75,9 @@ t.section('no test depends on gitignored private data');
       while (i !== -1) {
         const args = src.slice(i + call.length, src.indexOf(')', i) + 1);
         for (const priv of PRIVATE) {
-          if (args.includes(priv)) offenders.push(`${f}: ${call}...${priv}`);
+          // Whole name only: .env.example is committed and fine to read.
+          const whole = new RegExp(`${priv.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w.])`);
+          if (whole.test(args)) offenders.push(`${f}: ${call}...${priv}`);
         }
         i = src.indexOf(call, i + 1);
       }

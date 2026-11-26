@@ -1,4 +1,4 @@
-name = "job-agent-candidate"
+name = "job-search-agent"
 main = "src/worker.js"
 compatibility_date = "2026-01-01"
 
@@ -11,11 +11,11 @@ compatibility_date = "2026-01-01"
 # placeholder or while the logged-in user cannot see this account.
 account_id = "REPLACE_WITH_CANDIDATE_ACCOUNT_ID"
 
-# Created by: npm run dash -- d1 create job-agent-candidate  (from the repo root)
+# Created by: npm run dash -- d1 create job-search-agent  (from the repo root)
 # Paste the database_id it prints below.
 [[d1_databases]]
 binding = "DB"
-database_name = "job-agent-candidate"
+database_name = "job-search-agent"
 database_id = "REPLACE_WITH_ID_FROM_d1_create"
 
 # Set with: npm run dash -- secret put DASH_TOKEN

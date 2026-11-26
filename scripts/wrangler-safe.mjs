@@ -1,8 +1,8 @@
 /**
  * Run wrangler only against the candidate's Cloudflare account.
  *
- *   npm run dash -- d1 create job-agent-candidate
- *   npm run dash -- d1 execute job-agent-candidate --remote --file=./schema.sql
+ *   npm run dash -- d1 create job-search-agent
+ *   npm run dash -- d1 execute job-search-agent --remote --file=./schema.sql
  *   npm run dash -- secret put DASH_TOKEN
  *   npm run deploy:dash
  *
@@ -38,8 +38,13 @@ if (!whoamiOnly && !/^[0-9a-f]{32}$/.test(pinned)) {
     4. paste it into dashboard/wrangler.toml as account_id`);
 }
 
-const run = (a, capture) => spawnSync(npx, [...WRANGLER, ...a], {
-  cwd: DIR, encoding: 'utf8', shell: process.platform === 'win32',
+// On Windows npx is a .cmd and needs a shell; one quoted command line keeps
+// Node from warning about shell + separate arguments.
+const quote = (a) => (/^[\w./:=@-]+$/.test(a) ? a : `"${a.replace(/"/g, '\\"')}"`);
+const WIN = process.platform === 'win32';
+const run = (a, capture) => spawnSync(WIN ? [npx, ...WRANGLER, ...a].map(quote).join(' ') : npx,
+  WIN ? [] : [...WRANGLER, ...a], {
+  cwd: DIR, encoding: 'utf8', shell: WIN,
   stdio: capture ? ['inherit', 'pipe', 'pipe'] : 'inherit',
 });
 

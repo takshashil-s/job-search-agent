@@ -309,6 +309,9 @@ ${INDUSTRY_JS}
 ${THEME_JS}
 ${AVATAR_JS}
 const KEY=TOKEN_KEY;
+// npm run setup opens /config#token=...: the fragment never reaches the server.
+const hashToken=new URLSearchParams(location.hash.slice(1)).get('token');
+if(hashToken){localStorage.setItem(KEY,hashToken);history.replaceState(null,'',location.pathname+location.search);}
 let token=localStorage.getItem(KEY)||'';
 let profile=null;
 const $=(id)=>document.getElementById(id);
