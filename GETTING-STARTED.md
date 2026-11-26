@@ -126,8 +126,16 @@ npm run dash -- secret put GROQ_API_KEY        # optional: paste your Groq key
 npm run deploy:dash
 ```
 
+**On a new Cloudflare account,** `deploy:dash` first asks *"Would you like to
+register a workers.dev subdomain now?"*. Answer **y** and type a name for it,
+such as your GitHub username. It must not be in use by anyone else on
+Cloudflare; if the name is taken, try another. This happens only once per
+account.
+
 The last command prints your dashboard's address, something like
-`https://job-agent-candidate.yourname.workers.dev`. Bookmark it.
+`https://job-agent-candidate.yourname.workers.dev`. Bookmark it. A brand-new
+subdomain can take a few minutes to start working, so a "not found" or
+security error at first is normal.
 
 ## 4. Fill in your profile
 
@@ -234,6 +242,8 @@ discovery** by hand again.
 |---|---|
 | `npm run dash` says the account ID is a placeholder | Do step 3's `whoami` and paste your Account ID into `dashboard/wrangler.toml`. |
 | `npm run dash` says the logged-in user cannot see the account | You are logged in to someone else's Cloudflare. Run `npm run dash -- logout`, then `login` as yourself. |
+| `deploy:dash` says "You need to register a workers.dev subdomain" and stops | It never asked you to choose one: that happens when the command isn't run in a terminal you can type into. Run `npm run deploy:dash` in an ordinary terminal and answer **y**. Or, in the Cloudflare dashboard, open **Workers & Pages**, set the **Subdomain** there, then deploy again. |
+| The dashboard address shows a security or connection error right after deploying | The new subdomain's certificate is still being issued. Wait a few minutes and reload. |
 | Profile page: "Parse failed: gemini 429" or "503" | Gemini's free tier is busy or used up for today. Wait (a few minutes, or until tomorrow) and press **Parse again**. With a Groq key on Cloudflare, text re-parses fall back to Groq automatically; a PDF still needs Gemini, so upload the resume as DOCX or TXT instead. |
 | Profile page: "the Groq backup has used its free per-minute allowance" | Wait a minute and press **Parse again**. |
 | Profile page note: "Read by the Groq backup" | It worked, using Groq. Check the result carefully; press **Parse again** later if you want Gemini to read it. |
