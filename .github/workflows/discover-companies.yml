@@ -21,6 +21,11 @@ concurrency:
   group: discover-companies
   cancel-in-progress: false
 
+env:
+  # onnxruntime-node's install script downloads CUDA (GPU) binaries on Linux.
+  # Nothing here uses a GPU, and that download timing out failed `npm ci`.
+  ONNXRUNTIME_NODE_INSTALL: skip
+
 jobs:
   resolve:
     runs-on: ubuntu-latest
