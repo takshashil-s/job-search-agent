@@ -248,6 +248,110 @@ Providers: Gemini primary, Groq fallback. Both retire model IDs without notice
 — `llama-3.3-70b-versatile` was already gone and 404'd every fallback call. If
 a model 404s, list the provider's models endpoint rather than guessing.
 
+## Where AI is used
+
+Four places. Everything else (finding employers' boards, fetching postings,
+placing locations, spotting sponsorship wording, building the email,
+tracking) is ordinary code.
+
+| # | What | Model | Code | Input | Output | When |
+|---|---|---|---|---|---|---|
+| 1 | **Read the profile** | Gemini `gemini-3.5-flash`; Groq `openai/gpt-oss-120b` for text when Gemini is busy | `/api/parse` in `dashboard/src/worker.js`, `src/lib/profile-parse.js` | Resume (PDF sent as-is, DOCX/TXT as text) + expectations | Structured profile: titles, places, skills, industries, exclusions, answers, 20–40 suggested employers | Upload or **Parse again** |
+| 2 | **Rank every posting** | `multilingual-e5-small` (default) or `all-MiniLM-L6-v2` (English only), local | `src/lib/embed.js`, `src/rank.js` | Profile and resume; each posting | 384 numbers per text, compared for similarity | Nightly, every new posting |
+| 3 | **Score the shortlist** | Gemini, with Groq as fallback | `src/score.js`, `src/lib/llm.js` | Candidate summary, expectations, first 4,000 chars of resume; the posting | Fit 0–100, verdict, level, sponsorship, salary, strengths, gaps, pitch | Nightly, top 25, cached per posting |
+| 4 | **Draft written answers** | Gemini only | `/api/answer` in `worker.js`, used by the extension | The question, the profile, expectations | A draft answer | Only when asked in the extension |
+
+### 1. Reading the profile
+
+One call reads the resume and the expectations together, under a JSON
+`responseSchema` (Gemini) or JSON mode with the schema in the system message
+(Groq). The schema has **no enums**: Gemini rejects large ones ("too much
+branching"), so the allowed place and industry keys are listed in the prompt
+instead and checked afterwards.
+
+The model only proposes; code decides what is kept:
+
+- places must be keys in the built-in catalogue (aliases and free text are
+  resolved through `locate()`), and a place inside one already chosen is dropped
+- a sub-industry implies its industry
+- an exclusion that would match a wanted title is dropped, so it cannot empty
+  the search
+- suggested employers that are also excluded are dropped
+- on re-parse, a non-empty new value wins and an empty one keeps the old; fields
+  the parse never produces (such as Posting languages) pass through
+- the result is validated before it is saved, so a resume with no email is
+  shown, not saved half-filled
+
+Groq cannot read PDFs, so a PDF needs Gemini. Groq is used only when Gemini
+returns 429/503 after its retries (or has no key) **and** the input is text.
+For text input the model is told not to echo the resume back, which halves the
+output: Groq's free tier allows roughly two parses a minute.
+
+The suggested employers feed the weekly company discovery, which then finds
+their real job boards without AI.
+
+### 2. Ranking: the local embedding model
+
+The profile's **Posting languages** setting (under Advanced on `/config`)
+picks the model:
+
+| | Any language (default) | English only |
+|---|---|---|
+| Model | `Xenova/multilingual-e5-small` | `Xenova/all-MiniLM-L6-v2` |
+| Languages | about 100 | English, in practice |
+| Download (8-bit, once) | 130 MB | 23 MB |
+| Time per text | ~23 ms | ~10 ms |
+| Text prefix | `query: ` on both sides | none |
+| Score scaling | `7.14 × cos − 6.0` | none |
+| Licence | MIT | Apache 2.0 |
+
+Both run through `@huggingface/transformers` (ONNX), from `data/models/`, with
+no key and no network after the first download. Both load the **8-bit
+quantised** weights (`dtype: 'q8'`): a quarter of the size, with similarity
+scores that differ only in the third decimal place.
+
+Measured on real postings when the default changed:
+
+| | MiniLM | multilingual-e5-small |
+|---|---|---|
+| Matching role in English / German / Dutch / French | 0.80 / 0.40 / 0.54 / 0.40 | 0.95 / 0.93 / 0.92 / 0.91 |
+| Unrelated role (forklift driver) | 0.25 | 0.83 (before scaling) |
+| Agreement with Gemini's fit scores, 72 scored postings (Spearman) | 0.20 | 0.40 (`passage:` prefix: 0.27) |
+| Raw similarity: mean, standard deviation (400 postings) | 0.55, 0.095 | 0.92, 0.013 |
+
+**Why the scaling:** the title, place, industry and sponsorship weights below
+are *added* to the similarity and were tuned against MiniLM's spread. E5's
+scores sit in a band about seven times narrower, so unscaled, a place bonus
+would swamp the text match. `toScore` maps E5 onto MiniLM's mean and spread.
+
+The model's id is stored in the database's `meta` table. When it changes,
+`rank.js` clears every stored vector and re-embeds once.
+
+Title matching is still English words, so a German title gets the better text
+score but not the title bonus.
+
+### 3. Scoring the shortlist
+
+See "4. LLM scoring" under Pipeline above: only the top ~25 are sent, each
+posting is scored once and cached, and requests are paced to stay inside the
+free tier. The fit score orders the shortlist and the email; it never removes
+a posting.
+
+### 4. Drafting answers
+
+The extension can ask the dashboard to draft a free-text answer ("Why do you
+want to work here?"). The Worker sends the question with the profile and
+expectations to Gemini. It is never submitted automatically; the user edits
+and submits.
+
+### What leaves the machine
+
+Only to Google's Gemini, and to Groq if a key is set: the resume and
+expectations when the profile is read; the candidate summary, expectations,
+first 4,000 characters of the resume and each shortlisted posting during
+scoring; a question and the profile when drafting an answer. The embedding
+model sends nothing anywhere.
+
 ## The two models, and why both
 
 The commonest confusion with this project: it uses **two completely different
@@ -255,8 +359,8 @@ kinds of model**, and only one of them is an LLM.
 
 | | Local model | Gemini / Groq |
 |---|---|---|
-| What it is | embedding model (`multilingual-e5-small`) | generative LLMs |
-| Size | 130 MB, 118M parameters | 120B+ |
+| What it is | embedding model (`multilingual-e5-small`, or `all-MiniLM-L6-v2` for English only) | generative LLMs (`gemini-3.5-flash`, `openai/gpt-oss-120b` on Groq) |
+| Size | 130 MB / 23 MB (118M / 22M parameters) | 120B+ |
 | Output | **384 numbers** | words |
 | Runs | your CPU, offline, free | their servers, metered |
 | Answers | "how similar is this?" | "is this a good fit, and why?" |

@@ -228,6 +228,21 @@ paste your dashboard address and password and press **Save and test**.
 Setting it up by hand instead, step by step: see "Deploy it once" in
 [docs/RUNBOOK.md](docs/RUNBOOK.md).
 
+## How the AI is used
+
+| Where | Which AI | What it does |
+|---|---|---|
+| Your profile page | Gemini (Groq as backup for DOCX/TXT) | Reads your resume and expectations, fills in every section, and suggests employers to watch. You check and edit before saving. |
+| Every night: ranking | A small model that runs on GitHub's computer, free and private | Compares every new posting with your resume, in any language, and picks the best 25. |
+| Every night: scoring | Gemini (Groq as backup) | Reads those 25 and gives each a fit score, a verdict, the main gap, sponsorship and salary. Each posting is read only once. |
+| The Chrome extension | Gemini | Drafts answers to written questions on application forms, only when you ask. You edit and submit. |
+
+Everything else (finding job boards, collecting postings, the email, tracking)
+is ordinary code. The AI never applies for you, and its fit score only orders
+your shortlist; it never hides a posting. All of it runs on free tiers. The
+technical details, model names and measurements are in
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), under "Where AI is used".
+
 ## Privacy
 
 - Your resume and profile live in your Cloudflare dashboard, behind your
@@ -239,6 +254,9 @@ Setting it up by hand instead, step by step: see "Deploy it once" in
   whenever Gemini is busy: your resume text and expectations when the profile
   page reads them, and a short summary of you, your expectations, the first
   4,000 characters of your resume and each posting during nightly scoring.
+  When you ask the extension to draft an answer, the question and your profile
+  go to Gemini. The ranking model runs on GitHub's computer and sends nothing
+  anywhere.
 - The agent reads company career boards through their public interfaces. It
   never scrapes LinkedIn, Indeed or other job boards that forbid automation,
   and it respects every site's robots.txt.

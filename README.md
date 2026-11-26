@@ -32,7 +32,7 @@ over 1,100 test checks green and a nightly that runs unattended.
 |---|---|
 | [CLAUDE.md](CLAUDE.md) | resuming on another machine: state, setup, decisions and the bugs behind them |
 | [docs/RUNBOOK.md](docs/RUNBOOK.md) | setup, every command, reading the output, cost, troubleshooting |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | how it works and why, data model, design decisions |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | how it works and why, where AI is used (models, inputs, safeguards), data model, design decisions |
 
 ## Quick start
 
