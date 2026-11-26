@@ -136,6 +136,7 @@ paste your dashboard address and password and press **Save and test**.
 | Profile page note: "Read by the Groq backup" | It worked, using Groq. Check the result carefully. |
 | Email arrives but few or no roles have a fit score | Gemini's free tier was busy during scoring. Run `npm run setup` again and add a Groq key. Unscored roles are scored on a later night either way. |
 | Nightly log shows `groq 404: model does not exist` | Groq retired the model. Pick a current one at <https://console.groq.com/docs/models>, add it as a GitHub secret named `GROQ_MODEL`, and add a matching `GROQ_MODEL: ${{ secrets.GROQ_MODEL }}` line under the scoring step in `.github/workflows/discover.yml`. |
+| A nightly run fails at **Email digest** with "Username and Password not accepted" | Gmail refused the app password. Usually it was made while signed in to a different Google account than the sending address, or 2-Step Verification was turned off afterwards, which cancels app passwords. Run `npm run setup` again: it tests the saved password with Gmail, asks for a new one if it fails, updates GitHub, and starts a new nightly run. |
 | No email arrives | No email usually means nothing new. On GitHub, open **Actions** to see whether the nightly run succeeded; open a failed step to read the error. |
 | The shortlist looks off-target | Fix the titles, places and exclusions on `/config`. These, plus your resume, drive the ranking. |
 

@@ -242,20 +242,26 @@ async function keys() {
     if (looksLikeEmail(v.SMTP_USER)) break;
     note('That does not look like an email address.');
   }
-  let saved = env.SMTP_USER === v.SMTP_USER ? env.SMTP_PASS : '';
-  if (!saved) {
+  const howTo = () => {
     note(`Gmail needs an APP PASSWORD (16 letters), not your normal password. Signed in as ${v.SMTP_USER}:`);
     note('  1. Turn on 2-Step Verification: https://myaccount.google.com/signinoptions/two-step-verification');
     note('  2. Create the app password:     https://myaccount.google.com/apppasswords');
     note('     Name it "job agent", press Create, and copy the 16 letters.');
     note('  If page 2 says the setting is not available, step 1 is not finished yet.');
     openUrl('https://myaccount.google.com/apppasswords');
-  }
+  };
+  let saved = env.SMTP_USER === v.SMTP_USER ? env.SMTP_PASS : '';
+  if (!saved) howTo();
   for (;;) {
     const a = cleanAppPassword(await ask(saved ? 'App password (Enter keeps the saved one)' : 'App password')) || saved;
     if (!looksLikeAppPassword(a)) { note('An app password is exactly 16 letters.'); saved = ''; continue; }
     const r = await checkSmtp(v.SMTP_USER, a);
-    if (r === 'bad') { note(`Gmail refused it. It must be an app password created while signed in as ${v.SMTP_USER}.`); saved = ''; continue; }
+    if (r === 'bad') {
+      note(`Gmail refused it. Make a new one while signed in to Google as ${v.SMTP_USER} (an incognito window helps).`);
+      if (saved) howTo();
+      saved = '';
+      continue;
+    }
     if (r === 'unknown') note('Could not reach Gmail to check it (network?). Using it anyway.');
     else ok('Gmail accepts the app password');
     v.SMTP_PASS = a;
@@ -353,6 +359,14 @@ async function profile(url, token) {
 async function firstRuns(repo) {
   step('First runs');
   for (const w of ['discover-companies.yml', 'discover.yml']) run('gh', ['workflow', 'enable', w, '-R', repo]);
+  // On a re-run (say, to fix the email password) the boards are already found.
+  const done = run('gh', ['run', 'list', '-R', repo, '--workflow', 'discover-companies.yml', '--status', 'success', '--limit', '1', '--json', 'databaseId']);
+  if (done.ok && JSON.parse(done.out || '[]').length) {
+    const n = run('gh', ['workflow', 'run', 'discover.yml', '-R', repo]);
+    if (!n.ok) fail('Could not start the nightly run.', n.out);
+    ok(`Company discovery already done; started a nightly run (watch it: https://github.com/${repo}/actions)`);
+    return;
+  }
   const start = Date.now() - 60000;
   const r = run('gh', ['workflow', 'run', 'discover-companies.yml', '-R', repo]);
   if (!r.ok) fail('Could not start the company discovery on GitHub.', r.out);
