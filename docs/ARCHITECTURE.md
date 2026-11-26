@@ -144,10 +144,16 @@ rather than stored half-empty.
 
 Two layers, because they measure different things.
 
-**Layer 1 — semantic similarity.** `all-MiniLM-L6-v2` runs locally via
-`@xenova/transformers`: ~23 MB, downloaded once, no API key, no network after.
-The model truncates at 256 word-pieces (~1,000 chars), so a 5,000-char
-description cannot be embedded in one pass:
+**Layer 1 — semantic similarity.** `multilingual-e5-small` runs locally via
+`@huggingface/transformers`: ~130 MB (8-bit), downloaded once, no API key, no
+network after. It is multilingual, so a German, Dutch or French posting lands
+near an English resume describing the same work; `all-MiniLM-L6-v2`, used
+before, scored those barely above unrelated jobs. Every text gets a `query: `
+prefix (on both sides it agreed best with the LLM's fit scores), and the raw
+similarity is rescaled (`toScore` in `src/lib/embed.js`) onto the spread the
+structured weights below were tuned for. Changing the model re-embeds every
+posting once (the model name is kept in the `meta` table). Text is embedded in
+~900-char chunks, so a 5,000-char description is not embedded in one pass:
 
 ```
 vector = normalize(0.35 × header + 0.65 × mean(description chunks))
@@ -246,8 +252,8 @@ kinds of model**, and only one of them is an LLM.
 
 | | Local model | Gemini / Groq |
 |---|---|---|
-| What it is | embedding model (`all-MiniLM-L6-v2`) | generative LLMs |
-| Size | 23 MB, 22M parameters | 120B+ |
+| What it is | embedding model (`multilingual-e5-small`) | generative LLMs |
+| Size | 130 MB, 118M parameters | 120B+ |
 | Output | **384 numbers** | words |
 | Runs | your CPU, offline, free | their servers, metered |
 | Answers | "how similar is this?" | "is this a good fit, and why?" |
@@ -362,7 +368,7 @@ ranking debuggable.
 | embeddings | `jobs.embedding` | re-rank in seconds after a profile edit |
 | LLM verdicts | `jobs.llm_*` | a posting costs one API call for its lifetime |
 | Workday tenants | `data/workday-tenants.json` | no company is probed twice |
-| the model | `data/models/` | one 23 MB download, then fully offline |
+| the model | `data/models/` | one 130 MB download, then fully offline |
 
 In CI the whole `data/` directory is an Actions cache, so a nightly run only
 pays for genuinely new postings. A cache miss is self-healing: the run

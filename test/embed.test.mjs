@@ -1,12 +1,12 @@
 /**
  * src/lib/embed.js -- the vector maths behind the similarity half of ranking.
  *
- * Only the pure functions are covered here. getExtractor/embed load a 23 MB
+ * Only the pure functions are covered here. getExtractor/embed load a 130 MB
  * model, which does not belong in a test that every commit runs; what matters
  * is that the maths around the model is right, because a normalisation slip
  * turns cosine similarity into a meaningless number that still sorts.
  */
-import { chunk, dot, normalize, blend, CHUNK } from '../src/lib/embed.js';
+import { chunk, dot, normalize, blend, CHUNK, toScore, EMBED_MODEL } from '../src/lib/embed.js';
 import { suite } from './helpers.mjs';
 
 const t = suite('embed: chunking and vector maths');
@@ -70,5 +70,16 @@ t.section('blend');
 // the role survives ranking, so this path runs on every one of them.
 t.eq('a missing body returns the header unchanged', blend([1, 0], null), [1, 0]);
 t.eq('an undefined body returns the header unchanged', blend([0, 1], undefined), [0, 1]);
+
+
+t.section('model and score scale');
+t.ok('the ranking model is multilingual', /multilingual/.test(EMBED_MODEL));
+// Measured over 400 real postings: E5 mean 0.918, sd 0.013. The structured
+// weights in match.js were tuned for MiniLM's mean 0.55, sd 0.095.
+t.ok("a typical E5 similarity lands near MiniLM's typical 0.55", close(toScore(0.918), 0.55, 0.01));
+t.ok('one E5 standard deviation becomes one MiniLM standard deviation',
+  close(toScore(0.931) - toScore(0.918), 0.093, 0.005));
+t.ok('the best E5 match seen (0.947) stays below 1', toScore(0.947) < 1);
+t.ok('order is kept', toScore(0.9) < toScore(0.91));
 
 t.done();

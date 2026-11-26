@@ -148,7 +148,7 @@ t.eq('an empty vector round-trips', fromBlob(toBlob([])), []);
 {
   const big = Array.from({ length: 384 }, (_, i) => Math.sin(i) / 2);
   const back = fromBlob(toBlob(big));
-  t.is('a full MiniLM vector keeps its 384 dimensions', back.length, 384);
+  t.is('a full 384-dimension vector keeps every dimension', back.length, 384);
   t.ok('and every dimension survives', back.every((x, i) => Math.abs(x - big[i]) < 1e-6));
 }
 {

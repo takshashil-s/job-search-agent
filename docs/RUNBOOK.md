@@ -579,8 +579,8 @@ cover-letter opening.
 | Component | Licence |
 |---|---|
 | 6 ATS APIs (Greenhouse, Lever, Ashby, Workable, SmartRecruiters, Workday) | public JSON endpoints, no key, no signup |
-| Embedding model `all-MiniLM-L6-v2` | Apache 2.0, 23 MB, runs on your CPU |
-| `@xenova/transformers`, `nodemailer` | Apache 2.0 / MIT |
+| Embedding model `multilingual-e5-small` | MIT, 130 MB, runs on your CPU |
+| `@huggingface/transformers`, `nodemailer` | Apache 2.0 / MIT |
 | `playwright-core` — a dev dependency, only for `npm run preview` | Apache 2.0 |
 | SQLite, Node.js, npm | public domain / open source |
 | Chrome extension (prefill) | runs locally / free |
@@ -773,7 +773,7 @@ want them recomputed against new criteria.
 | `companies.json` | yes | hand-added companies |
 | `companies.generated.json` | yes | auto-discovered boards |
 | `enterprise-seed.json` | yes | company names to resolve |
-| `data/` | no — gitignored | db, model, logs (94 MB + 23 MB) |
+| `data/` | no — gitignored | db, model, logs (94 MB + 130 MB) |
 
 > `profile.json` lives **only on your machine**. The `PROFILE_JSON` repository
 > secret doubles as your backup.

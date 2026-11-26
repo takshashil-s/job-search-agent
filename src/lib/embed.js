@@ -4,23 +4,38 @@ import { env, pipeline } from '@huggingface/transformers';
 env.allowLocalModels = true;
 env.cacheDir = './data/models';
 
-const MODEL = 'Xenova/all-MiniLM-L6-v2';
-/** MiniLM truncates at 256 word-pieces (~1000 chars), so text is chunked. */
+/**
+ * Multilingual: a German, Dutch or French posting lands near an English resume
+ * that describes the same work. all-MiniLM-L6-v2, used before, scored those
+ * barely above a forklift job. Stored vectors are tied to the model; rank.js
+ * re-embeds everything when EMBED_MODEL changes.
+ */
+export const EMBED_MODEL = 'Xenova/multilingual-e5-small';
+/** Chunks stay well under E5's 512-token limit. */
 export const CHUNK = 900;
+// E5 expects a "query: " or "passage: " prefix. "query: " on both sides agreed
+// best with the LLM's fit scores on already-scored postings (0.40 vs 0.27).
+const PREFIX = 'query: ';
 let extractor;
 
 export async function getExtractor() {
-  // dtype 'q8' is v3+'s name for v2's `quantized: true`: the same
-  // onnx/model_quantized.onnx, so vectors stored under v2 stay comparable.
-  extractor ??= await pipeline('feature-extraction', MODEL, { dtype: 'q8' });
+  extractor ??= await pipeline('feature-extraction', EMBED_MODEL, { dtype: 'q8' });
   return extractor;
 }
 
 export async function embed(text) {
   const fx = await getExtractor();
-  const out = await fx(text.slice(0, CHUNK * 2), { pooling: 'mean', normalize: true });
+  const out = await fx(PREFIX + text.slice(0, CHUNK * 2), { pooling: 'mean', normalize: true });
   return Array.from(out.data);
 }
+
+/**
+ * E5 similarities sit in a narrow band (mean 0.92, sd 0.013 over 400 real
+ * postings). The structured weights in match.js add to this number and were
+ * tuned against MiniLM's spread (mean 0.55, sd 0.095), so map onto that, or a
+ * place or title bonus would swamp the text match entirely.
+ */
+export const toScore = (cos) => 7.14 * cos - 6.0;
 
 export async function embedMany(texts) {
   const out = [];

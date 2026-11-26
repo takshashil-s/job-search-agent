@@ -1,7 +1,7 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { open, toBlob, fromBlob } from './db.js';
 import { sources } from './sources/index.js';
-import { embed, chunk, dot, blend, normalize } from './lib/embed.js';
+import { embed, chunk, dot, blend, normalize, toScore, EMBED_MODEL } from './lib/embed.js';
 import {
   adjustScore, industryCompanies, industryLabel, subIndustryLabel, picksOf, placeLabel,
 } from './lib/match.js';
@@ -88,6 +88,15 @@ if (!headerText && !resume) {
 
 const db = open();
 
+// Vectors from different models are not comparable: re-embed after a switch.
+db.exec('CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
+if (db.prepare("SELECT value FROM meta WHERE key = 'embed_model'").get()?.value !== EMBED_MODEL) {
+  const { changes } = db.prepare('UPDATE jobs SET embedding = NULL WHERE embedding IS NOT NULL').run();
+  db.prepare(`INSERT INTO meta (key, value) VALUES ('embed_model', ?)
+    ON CONFLICT(key) DO UPDATE SET value = excluded.value`).run(EMBED_MODEL);
+  if (changes) console.log(`  embedding model is now ${EMBED_MODEL}: re-embedding ${changes} posting(s) once`);
+}
+
 // ---- query vector (cheap: re-run any time you edit your resume or profile) ----
 const qHeader = await embed(headerText || resume.slice(0, 900));
 const qBody = resume
@@ -149,7 +158,7 @@ const matchOpts = {
 
 /** Cosine similarity, then the structured title/region/industry adjustment. */
 const scoreJob = (job, vec) => {
-  const embedScore = dot(query, vec);
+  const embedScore = toScore(dot(query, vec));
   const m = adjustScore(embedScore, job, want, matchOpts);
   return { embedScore, ...m };
 };
@@ -226,7 +235,7 @@ for (const [i, j] of top.entries()) {
               `${j.industry ? ` · ${industryLabel(j.industry)}` : ''}`
               + `${j.sub_industry ? ` / ${subIndustryLabel(j.sub_industry)}` : ''}`
               + `${j.description ? '' : ' · no description yet'}`);
-  console.log(`      why: ${j.reasons ?? '—'} (cosine ${j.embed_score?.toFixed(3) ?? '—'})`);
+  console.log(`      why: ${j.reasons ?? '—'} (similarity ${j.embed_score?.toFixed(3) ?? '—'})`);
   console.log(`      ${j.url}`);
 }
 
