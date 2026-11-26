@@ -71,7 +71,21 @@ t.is('no remote', repoFromRemote(''), null);
 t.is('not GitHub', repoFromRemote('https://gitlab.com/a/b.git'), null);
 
 t.section('wrangler.toml');
-const toml = readFileSync('dashboard/wrangler.toml', 'utf8');
+// A sample, not the real file: setup commits the user's own IDs into it, and a
+// test that expected the placeholders failed every nightly run from then on.
+const toml = `name = "job-search-agent"
+main = "src/worker.js"
+# comment
+account_id = "REPLACE_WITH_CANDIDATE_ACCOUNT_ID"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "job-search-agent"
+database_id = "REPLACE_WITH_ID_FROM_d1_create"
+`;
+const real = readFileSync('dashboard/wrangler.toml', 'utf8');
+t.ok('the real wrangler.toml has every key setup edits, placeholder or not',
+  ['account_id', 'database_id', 'database_name'].every((k) => tomlValue(real, k) !== null));
 t.is('the template ships the account placeholder', tomlValue(toml, 'account_id'), 'REPLACE_WITH_CANDIDATE_ACCOUNT_ID');
 t.is('and the database placeholder', tomlValue(toml, 'database_id'), 'REPLACE_WITH_ID_FROM_d1_create');
 t.is('database name', tomlValue(toml, 'database_name'), 'job-search-agent');
