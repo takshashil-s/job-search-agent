@@ -31,11 +31,40 @@ Then **close the terminal and open a new one**, so it finds them.
 ## 2. Have these ready
 
 - A **GitHub** account ([sign up](https://github.com/signup), free).
-- A **Gmail** account to send your daily email, and your phone (Google may
-  ask you to turn on 2-Step Verification).
+- A **Cloudflare** account ([sign up](https://dash.cloudflare.com/sign-up),
+  free, no card). You can also sign up when setup opens Cloudflare.
 - Your **resume** (PDF, DOCX or TXT), and a few sentences on what you want.
+- The three things below. Setup asks for each one, opens its page, and checks
+  it works, but it is quicker to have them ready.
 
-Setup signs you up for the rest (Cloudflare, Google AI Studio, Groq) as it goes.
+**Gemini API key** (required, free): the AI that reads your resume and the
+postings.
+1. Open <https://aistudio.google.com/apikey> and sign in with any Google account.
+2. Press **Create API key**, and copy it. It starts with `AIza`.
+
+**Groq API key** (optional, recommended, free): a backup AI for when Gemini's
+free tier is busy.
+1. Open <https://console.groq.com/keys> and sign up or sign in.
+2. Press **Create API Key**, and copy it. It starts with `gsk_`. Groq shows it
+   only once.
+
+**Gmail app password** (required): lets the agent send your daily email from
+a Gmail account. Your normal Gmail password will not work.
+1. Sign in to Google as the Gmail account that will **send** the email. If you
+   use several Google accounts, use an incognito window so you are signed in
+   to the right one.
+2. Turn on **2-Step Verification** at
+   <https://myaccount.google.com/signinoptions/two-step-verification>. Google
+   asks for your phone. Skip this if it is already on.
+3. Create the app password at <https://myaccount.google.com/apppasswords>:
+   type a name such as `job agent`, press **Create**, and copy the 16 letters
+   it shows (e.g. `abcd efgh ijkl mnop`; the spaces don't matter). Google
+   shows them only once.
+
+If the app passwords page says *"The setting you are looking for is not
+available for your account"*, 2-Step Verification isn't fully on. Finish step
+2. If you only sign in with a passkey or security key, add a phone number as a
+second method. Turning 2-Step Verification off later cancels the app password.
 
 ## 3. Run setup
 
@@ -57,9 +86,11 @@ need it. You will:
 1. **Confirm your accounts.** It shows which GitHub and Cloudflare accounts
    are signed in and asks whether they are yours. No Cloudflare account yet?
    Choose *Sign up* when its page opens.
-2. **Paste a Gemini key,** and optionally a Groq key. It checks each one works.
-3. **Give your Gmail address and an app password.** It explains how to make
-   one and checks Gmail accepts it.
+2. **Paste your Gemini key,** and your Groq key if you made one. It checks
+   each one works.
+3. **Give the sending Gmail address and its app password,** and where the
+   email should go (it can be the same address). It checks Gmail accepts the
+   password.
 4. **Choose a name for your dashboard's address,** once, if your Cloudflare
    account is new. Answer `y` and type something like your GitHub username.
 5. **Fill in your profile.** Your profile page opens already signed in. Write
