@@ -112,6 +112,9 @@ const html = `<div style="font-family:-apple-system,Segoe UI,Helvetica,Arial,san
     means the posting states it explicitly — those cannot hire you.
     ${dash ? 'Roles you mark in the tracker stop appearing here.' : ''}
   </p>
+  <p style="color:#8c959f;font-size:11px;margin-top:12px">
+    Sent by <a href="https://github.com/takshashil-s/job-search-agent" style="color:#8c959f">job-search-agent</a>, created by Takshashil Shambharkar.
+  </p>
 </div>`;
 
 const text = [
@@ -131,6 +134,9 @@ const text = [
       `    ${r.url}`,
     ].join('\n');
   }),
+  '',
+  '—',
+  'Sent by job-search-agent, created by Takshashil Shambharkar: https://github.com/takshashil-s/job-search-agent',
 ].join('\n');
 
 const subject = rows.length

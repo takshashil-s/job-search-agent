@@ -148,6 +148,8 @@ h1,h2,h3{letter-spacing:-.015em;margin:0}
 .navlink[data-k="config"]{--nav:var(--s4-ink)}
 .sidefoot .navlink{--nav:var(--muted)}
 .sidefoot{margin-top:auto;padding-top:12px;display:flex;flex-direction:column;gap:3px}
+.credit{font-size:11.5px;line-height:1.4;color:var(--faint);padding:6px 10px 0;text-decoration:none}
+.credit:hover{color:var(--muted)}
 .sidefoot .navlink{cursor:pointer;background:none;border:1px solid transparent;
   width:100%;text-align:left;font:inherit;font-size:13.5px;color:var(--muted)}
 .sidefoot .navlink svg{width:16px;height:16px;fill:currentColor;flex:none}
@@ -225,6 +227,7 @@ main{max-width:none}
     border-right:0;border-bottom:1px solid var(--line);padding:9px 12px;overflow-x:auto}
   .logo{padding:0 10px 0 2px}
   .sidefoot{margin:0 0 0 auto;padding:0;flex-direction:row}
+  .credit{display:none}
   .navlink{white-space:nowrap}
   .topbar{grid-column:1;grid-row:2;flex-wrap:wrap;padding:12px 14px}
   .topbar h1{font-size:21px}
@@ -289,6 +292,7 @@ export const appbar = (here, { search = '' } = {}) => String.raw`
         class="navlink ${here === key ? 'on' : ''}">${ico(icon)}<span>${label}</span></a>`).join('')}
       <div class="sidefoot">
         <button class="navlink theme" id="theme" title="Switch theme"></button>
+        <a class="credit" href="https://github.com/takshashil-s/job-search-agent" target="_blank" rel="noopener">job-search-agent<br>by Takshashil Shambharkar</a>
       </div>
     </nav>
     <header class="topbar">

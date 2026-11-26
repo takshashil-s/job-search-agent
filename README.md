@@ -1,5 +1,7 @@
 # job-search-agent
 
+By [Takshashil Shambharkar](https://github.com/takshashil-s) · [Apache 2.0](LICENSE)
+
 A free job-search agent, configured from a resume upload and a paragraph of
 expectations. Discovers employers on its own, pulls postings from
 the JSON APIs every major ATS already exposes (and, where there is none,
@@ -76,3 +78,12 @@ GitHub Actions minutes (~278 of 2,000/month on a private repo). See
   from the company's careers page when its domain is in `enterprise-seed.json`.
 - **Enterprise listings are noisy** — lots of Sales, Legal and Director roles.
   `exclude.titles` matters much more at this scale.
+
+## Licence and credit
+
+Created by **Takshashil Shambharkar**. Licensed under the
+[Apache License 2.0](LICENSE): you may use, change and share it, including
+commercially, as long as you keep the copyright notice and the
+[NOTICE](NOTICE) file, and say what you changed. Copies made with
+**Use this template** show "generated from takshashil-s/job-search-agent" on
+GitHub automatically.

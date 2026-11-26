@@ -1,6 +1,13 @@
 {
   "name": "job-search-agent",
   "version": "0.1.0",
+  "description": "A free personal job-search agent: finds postings, ranks them against your resume, and emails a daily shortlist.",
+  "author": "Takshashil Shambharkar",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/takshashil-s/job-search-agent.git"
+  },
   "private": true,
   "type": "module",
   "engines": {
