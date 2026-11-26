@@ -699,7 +699,7 @@ async function doSave(){
     const out=await api('/api/config',{method:'PUT',body:JSON.stringify({profile:collect()})});
     profile=collect();
     stamp(out.updatedAt);
-    toast('Saved. Run npm run sync -- --pull, then npm run push:profile.','ok',6000);
+    toast("Saved. Tonight's run will use it.",'ok',6000);
   }catch(e){ toast(e.message,'err',8000); }
   finally{ btn.disabled=false; btn.textContent='Save'; }
 }

@@ -129,7 +129,6 @@ if (doPull) {
         writeFileSync('profile.json', JSON.stringify(remote, null, 2) + '\n');
         console.log(`pulled profile edited ${new Date(updatedAt).toLocaleString()}`
           + ' (previous kept as profile.json.bak)');
-        console.log('  run `npm run push:profile` so the nightly uses it too');
       } else if (existsSync('profile.json')) {
         const local = readFileSync('profile.json', 'utf8');
         if (local.trim() !== JSON.stringify(remote, null, 2)) {
