@@ -1,0 +1,119 @@
+name: Weekly company discovery
+
+on:
+  # Saturday 20:23 UTC. Deliberately far from the nightly run so a long
+  # probe can never delay the daily digest. After the first resume upload,
+  # run this once by hand (Actions -> Run workflow) rather than waiting.
+  schedule:
+    - cron: '23 20 * * 6'
+  workflow_dispatch:
+    inputs:
+      group:
+        description: 'Limit to one seed group ("profile" = only the profile employers). Blank = all.'
+        required: false
+        default: ''
+
+# Needed to commit companies.generated.json back to the repository.
+permissions:
+  contents: write
+
+concurrency:
+  group: discover-companies
+  cancel-in-progress: false
+
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      # data/workday-tenants.json caches both hits AND misses, so restoring it
+      # keeps the weekly run cheap: only names never probed before cost
+      # anything. Without it every run would re-probe every seeded company.
+      - name: Restore tenant cache
+        uses: actions/cache@v4
+        with:
+          path: data
+          key: job-agent-data-${{ github.run_id }}
+          restore-keys: |
+            job-agent-data-
+
+      - run: npm ci
+
+      # The employers to resolve come from the candidate's profile, which
+      # lives on the dashboard (PROFILE_JSON is the fallback).
+      - name: Write profile (dashboard, else secret)
+        env:
+          DASH_URL: ${{ secrets.DASH_URL }}
+          DASH_TOKEN: ${{ secrets.DASH_TOKEN }}
+          PROFILE_JSON: ${{ secrets.PROFILE_JSON }}
+        run: |
+          if node scripts/fetch-profile.mjs; then
+            :
+          elif [ -n "$PROFILE_JSON" ]; then
+            printf '%s' "$PROFILE_JSON" > profile.json
+          else
+            echo "No profile available; only enterprise-seed.json names will be resolved."
+          fi
+
+      - name: Resolve company names to live boards
+        run: |
+          if [ -n "${{ github.event.inputs.group }}" ]; then
+            node src/discover-companies.js --group "${{ github.event.inputs.group }}"
+          else
+            node src/discover-companies.js
+          fi
+
+      # Unlike the nightly's database, companies.generated.json is committed:
+      # it is small, reviewable, and must outlive the Actions cache so a cache
+      # eviction never loses the discovered boards.
+      # Gate on the COMPANY COUNT, not on `git diff`. A Windows checkout writes
+      # CRLF and CI writes LF, so a plain diff check saw a change every single
+      # week and committed a line-ending-only no-op. (.gitattributes now
+      # normalises that too, but counting is the honest condition either way.)
+      - name: Commit newly discovered boards
+        run: |
+          ADDED=$(node -e "
+            const { execSync } = require('child_process');
+            const before = JSON.parse(execSync('git show HEAD:companies.generated.json').toString());
+            const after = require('./companies.generated.json');
+            const count = (o) => Object.values(o).flat().length;
+            console.log(count(after) - count(before));
+          ")
+          if [ "$ADDED" -le 0 ]; then
+            echo "No new companies this week."
+            exit 0
+          fi
+          git config user.name  'github-actions[bot]'
+          git config user.email 'github-actions[bot]@users.noreply.github.com'
+          git add companies.generated.json
+          git commit -m "Weekly discovery: +${ADDED} company board(s)"
+          git push
+          echo "::notice::Added ${ADDED} company board(s)."
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### Weekly company discovery"
+            echo ''
+            node -e "
+              const g = require('./companies.generated.json');
+              const rows = Object.entries(g).filter(([, v]) => v.length);
+              console.log('| Board | Companies |');
+              console.log('| --- | --- |');
+              for (const [k, v] of rows) console.log('| ' + k + ' | ' + v.length + ' |');
+              console.log('| **Total** | **' + Object.values(g).flat().length + '** |');
+            "
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Clean up profile
+        if: always()
+        run: rm -f profile.json

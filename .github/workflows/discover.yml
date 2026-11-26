@@ -1,0 +1,160 @@
+name: Nightly job discovery
+
+on:
+  schedule:
+    # 01:37 UTC, with a 03:37 UTC backstop. Shift both to suit the
+    # candidate's morning; keep the odd minutes (reason below).
+    #
+    # Two deliberate choices. The odd minute avoids the top of the hour, which
+    # is the most contended slot on shared runners -- the original '0 2' was
+    # dropped outright on its first night. The second cron is a backstop, not
+    # a second digest: the run is incremental, so if the first fired there is
+    # nothing new and email.js sends nothing.
+    #
+    # GitHub also disables scheduled workflows after 60 days of repository
+    # inactivity; the weekly discovery commit resets that timer.
+    - cron: '37 1 * * *'
+    - cron: '37 3 * * *'
+  workflow_dispatch:
+    inputs:
+      score_count:
+        description: 'How many roles to send to the LLM'
+        required: false
+        default: '25'
+
+concurrency:
+  group: discover
+  cancel-in-progress: false
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # CI isn't held to the local Node 18; use a supported runtime here.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      # The SQLite db and the embedding model both live in data/. Caching them
+      # keeps "new since yesterday" meaningful, preserves cached embeddings and
+      # LLM verdicts, and avoids re-downloading the model.
+      #
+      # Restore and save are SPLIT on purpose. actions/cache saves in a post
+      # step, which is skipped when a job is cancelled — and a timeout counts
+      # as cancelled. One run spent 50 minutes embedding 7,416 postings, hit
+      # the ceiling, and discarded every one of them; the next run would have
+      # repeated it forever. The explicit save below runs with `if: always()`,
+      # so expensive work survives a timeout.
+      - name: Restore job database and model
+        id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: data
+          key: job-agent-data-${{ github.run_id }}
+          restore-keys: |
+            job-agent-data-
+
+      - run: npm ci
+
+      # The dashboard's profile page is the source of truth: upload a resume
+      # and expectations there and tonight's run uses them. PROFILE_JSON is
+      # only a fallback for when the dashboard is unreachable or not set up.
+      - name: Write profile (dashboard, else secret)
+        env:
+          DASH_URL: ${{ secrets.DASH_URL }}
+          DASH_TOKEN: ${{ secrets.DASH_TOKEN }}
+          PROFILE_JSON: ${{ secrets.PROFILE_JSON }}
+        run: |
+          if node scripts/fetch-profile.mjs; then
+            :
+          elif [ -n "$PROFILE_JSON" ]; then
+            echo "Using the PROFILE_JSON secret instead."
+            printf '%s' "$PROFILE_JSON" > profile.json
+          else
+            echo "::error::No profile: upload a resume on the dashboard's /config page, or set PROFILE_JSON."
+            exit 1
+          fi
+          node -e "JSON.parse(require('fs').readFileSync('profile.json','utf8'))" \
+            || { echo "::error::PROFILE_JSON is not valid JSON"; exit 1; }
+
+      - run: npm test
+
+      - name: Discover
+        run: node src/discover.js
+
+      - name: Rank and hydrate top matches
+        run: node src/rank.js --top 30 --hydrate
+
+      # Right after the only genuinely expensive step, and unconditionally.
+      # Everything below is cheap and can be redone; embeddings cannot.
+      - name: Save job database and model
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: data
+          key: job-agent-data-${{ github.run_id }}
+
+      # Scoring is the only step that costs anything. It is skipped rather than
+      # failed when no key is configured, so the rest of the pipeline still
+      # produces a digest. Verdicts are cached per role, so a nightly run only
+      # pays for genuinely new postings.
+      # No `if:` guard here on purpose: a step-level `if` cannot read that
+      # step's own `env` block, so the obvious condition silently never fires.
+      # score.js already exits cleanly with an actionable message when no
+      # provider is configured, and continue-on-error keeps the digest coming.
+      - name: LLM score shortlist
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: node src/score.js --top ${{ github.event.inputs.score_count || 25 }} --rpm 6
+        continue-on-error: true
+
+      # Pull BEFORE the digest so anything marked in the browser is already
+      # excluded; push after, so the dashboard carries tonight's new roles.
+      # continue-on-error: a dashboard outage must not cost you the email.
+      - name: Sync dashboard (pull)
+        env:
+          DASH_URL: ${{ secrets.DASH_URL }}
+          DASH_TOKEN: ${{ secrets.DASH_TOKEN }}
+        run: node src/sync.js --pull
+        continue-on-error: true
+
+      - name: Digest
+        run: |
+          node src/digest.js --top 30 --new-since 48 > digest.md
+          cat digest.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Sync dashboard (push)
+        env:
+          DASH_URL: ${{ secrets.DASH_URL }}
+          DASH_TOKEN: ${{ secrets.DASH_TOKEN }}
+        run: node src/sync.js --push
+        continue-on-error: true
+
+      # Exits 0 with instructions when SMTP isn't configured, so the run still
+      # succeeds and the digest is still available as an artifact.
+      - name: Email digest
+        env:
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          SMTP_TO: ${{ secrets.SMTP_TO }}
+          # Needed for the "Open the tracker" button. Without it the email
+          # still sends, just without the link — a silent degradation, which
+          # is why email.js now says so in the log.
+          DASH_URL: ${{ secrets.DASH_URL }}
+        run: node src/email.js --top 30 --new-since 48
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: digest-${{ github.run_number }}
+          path: digest.md
+          retention-days: 30
+
+      - name: Clean up credentials
+        if: always()
+        run: rm -f profile.json .env

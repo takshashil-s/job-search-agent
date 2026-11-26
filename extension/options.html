@@ -1,0 +1,50 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Job Agent Prefill</title>
+<style>
+body{font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;max-width:460px;margin:32px auto;padding:0 20px;color:#1f2328}
+@media(prefers-color-scheme:dark){body{background:#0d1117;color:#e6edf3}}
+h1{font-size:17px;margin:0 0 4px}
+p{color:#59636e;margin:0 0 18px}
+label{display:block;font-weight:600;margin:14px 0 5px}
+input{width:100%;padding:8px 10px;border:1px solid #d1d9e0;border-radius:7px;background:transparent;color:inherit}
+button{margin-top:16px;padding:8px 16px;border:0;border-radius:7px;background:#0969da;color:#fff;font-weight:600;cursor:pointer}
+.ok{color:#1a7f37;margin-top:10px}.err{color:#cf222e;margin-top:10px}
+</style></head><body>
+<h1>Job Agent Prefill</h1>
+<p>Point the extension at your dashboard. The same token you use to sign in.</p>
+<label for="url">Dashboard URL</label>
+<input id="url" placeholder="https://job-agent-candidate.<subdomain>.workers.dev">
+<label for="tok">Token</label>
+<input id="tok" type="password" placeholder="DASH_TOKEN">
+<button id="save">Save and test</button>
+<div id="msg"></div>
+<hr style="margin:24px 0;border:0;border-top:1px solid #d1d9e0">
+
+<h1 style="font-size:15px">Floating button</h1>
+<label for="corner">Position on the page</label>
+<select id="corner" style="width:100%;padding:8px 10px;border:1px solid #d1d9e0;border-radius:7px;background:transparent;color:inherit">
+  <option value="bottom-right">Bottom right</option>
+  <option value="top-right">Top right</option>
+  <option value="top-left">Top left</option>
+  <option value="bottom-left">Bottom left</option>
+</select>
+<div id="cmsg"></div>
+
+<hr style="margin:24px 0;border:0;border-top:1px solid #d1d9e0">
+
+<h1 style="font-size:15px">Saved answers</h1>
+<p>Questions the extension will answer without asking the AI. Matching is on
+the normalised question text, so paste the label as it appears on the form.</p>
+<div id="bank"></div>
+<label for="nq">Question or field label</label>
+<input id="nq" placeholder="e.g. How many years of people management?">
+<label for="na">Answer</label>
+<input id="na" placeholder="e.g. 8">
+<button id="add" style="background:#1a7f37">Add answer</button>
+<div id="bmsg"></div>
+
+<hr style="margin:24px 0;border:0;border-top:1px solid #d1d9e0">
+<button id="diag" style="background:#57606a">Run diagnostics</button>
+<pre id="out" style="white-space:pre-wrap;font:12px/1.5 ui-monospace,Consolas,monospace;background:rgba(127,127,127,.12);padding:12px;border-radius:7px;margin-top:12px" hidden></pre>
+<script src="resolver.generated.js"></script>
+<script src="options.js"></script>
+</body></html>

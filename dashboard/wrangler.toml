@@ -1,0 +1,28 @@
+name = "job-agent-candidate"
+main = "src/worker.js"
+compatibility_date = "2026-01-01"
+
+# The CANDIDATE's Cloudflare account. Pinning it means every wrangler command
+# (d1 create, deploy, secret put) targets that account and no other: a
+# machine still logged in to someone else's Cloudflare gets an error instead
+# of silently deploying into the wrong account. Find it in the candidate's
+# dashboard (Workers & Pages -> Account ID) or with `wrangler whoami` while
+# logged in as them. `npm run deploy:dash` refuses to run while this is a
+# placeholder or while the logged-in user cannot see this account.
+account_id = "REPLACE_WITH_CANDIDATE_ACCOUNT_ID"
+
+# Created by: npm run dash -- d1 create job-agent-candidate  (from the repo root)
+# Paste the database_id it prints below.
+[[d1_databases]]
+binding = "DB"
+database_name = "job-agent-candidate"
+database_id = "REPLACE_WITH_ID_FROM_d1_create"
+
+# Set with: npm run dash -- secret put DASH_TOKEN
+# Used for both the dashboard login and the CI sync.
+# Also: npm run dash -- secret put GEMINI_API_KEY  (resume parsing + answer proxy)
+# Optional: npm run dash -- secret put GROQ_API_KEY  (parse fallback for text when Gemini is busy)
+# Inbox auto-expiry (see expireInbox in src/worker.js). 04:13 UTC is after the
+# nightly's 03:37 backstop, so it sees the night's sync either way.
+[triggers]
+crons = ["13 4 * * *"]

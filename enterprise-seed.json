@@ -1,0 +1,7 @@
+{
+  "_comment": "Optional extra employer NAMES to resolve, on top of the profile's own lists (want.target_companies and want.suggested_companies, which the resume parser fills). `npm run discover-companies` resolves each name to a live ATS board and writes companies.generated.json. Either a flat `names` list or `groups` of names; `--group NAME` runs one group, `--group profile` only the profile's employers.",
+  "names": [],
+  "groups": {},
+  "_domains_comment": "Company -> its own web domain. Used only for names no slug guess resolves: discover-companies reads that company's careers pages and follows the link to the real board (see src/lib/ats-sniff.js). A wrong domain costs nothing -- every candidate is confirmed against the live board first.",
+  "domains": {}
+}

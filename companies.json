@@ -1,0 +1,10 @@
+{
+  "_comment": "Hand-added boards, optional. Usually empty: employers come from the profile (resume parser) via `npm run discover-companies`, and the Workable global-board searches are generated from the profile's titles. To pin a board: `npm run resolve-slugs -- \"Company Name\"`, then add it here. A workable-board entry here ({ \"query\": \"...\", \"maxPages\": 5 }) replaces the generated searches.",
+  "greenhouse": [],
+  "lever": [],
+  "ashby": [],
+  "workable": [],
+  "workable-board": [],
+  "smartrecruiters": [],
+  "workday": []
+}

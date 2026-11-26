@@ -1,0 +1,6 @@
+# Normalise line endings. Without this, files written by CI (LF) differ from
+# the same files on a Windows checkout (CRLF), and the weekly discovery run
+# committed a line-ending-only change to companies.generated.json every time.
+* text=auto eol=lf
+*.png binary
+*.pdf binary

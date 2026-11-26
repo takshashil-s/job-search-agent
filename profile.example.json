@@ -1,0 +1,56 @@
+{
+  "_comment": "Normally you never edit this: upload a resume and write expectations on the dashboard /config page, then npm run sync -- --pull. To hand-edit, copy to profile.json (gitignored).",
+  "resume_file": "resume.txt",
+  "resume_text": "",
+  "expectations": "Plain-text description of what the candidate wants: roles, places, remote/hybrid, salary, notice, visa situation, sectors or employers to avoid.",
+  "want": {
+    "titles": [
+      "Senior Backend Engineer",
+      "Platform Engineer",
+      "Full Stack Engineer"
+    ],
+    "stack": [
+      "Node.js",
+      "TypeScript",
+      "PostgreSQL",
+      "AWS",
+      "Kubernetes"
+    ],
+    "places": [
+      "india",
+      "europe"
+    ],
+    "remote_ok": true,
+    "seniority": "senior",
+    "notes": "Product-focused teams. Prefer small-to-mid company. Open to contract."
+  },
+  "exclude": {
+    "titles": [
+      "Intern",
+      "Manager",
+      "Director",
+      "Sales",
+      "Recruiter",
+      "Marketing"
+    ],
+    "companies": []
+  },
+  "identity": {
+    "name": "",
+    "email": "",
+    "phone": "",
+    "location": "",
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+  },
+  "answers": {
+    "work_authorization": "",
+    "needs_sponsorship": null,
+    "willing_to_relocate": null,
+    "notice_period": "",
+    "salary_expectation": "",
+    "how_did_you_hear": "Company careers page",
+    "eeoc": "decline"
+  }
+}

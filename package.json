@@ -1,0 +1,40 @@
+{
+  "name": "job-agent-candidate",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "discover": "node src/discover.js",
+    "rank": "node src/rank.js",
+    "digest": "node src/digest.js",
+    "resolve-slugs": "node src/resolve-slugs.js",
+    "test": "node test/run-all.mjs",
+    "daily": "node src/sync.js --pull && node src/discover.js && node src/rank.js --top 25 --hydrate && node src/score.js --top 25 && node src/sync.js --push && node src/email.js --new-since 48",
+    "discover-companies": "node src/discover-companies.js",
+    "score": "node src/score.js",
+    "email": "node src/email.js",
+    "applied": "node src/track.js",
+    "skip": "node src/track.js",
+    "track": "node src/track.js",
+    "status": "node src/track.js status",
+    "sync": "node src/sync.js",
+    "build:ext": "node scripts/build-extension.mjs",
+    "push:profile": "node scripts/push-profile.mjs",
+    "hooks": "git config core.hooksPath .githooks",
+    "prepare": "git config core.hooksPath .githooks || true",
+    "preview": "node scripts/preview-dashboard.mjs",
+    "fetch:profile": "node scripts/fetch-profile.mjs",
+    "dash": "node scripts/wrangler-safe.mjs",
+    "deploy:dash": "node scripts/wrangler-safe.mjs deploy"
+  },
+  "dependencies": {
+    "@huggingface/transformers": "^4.3.2",
+    "nodemailer": "^10.5.0"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.65.1"
+  }
+}

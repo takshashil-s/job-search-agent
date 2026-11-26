@@ -1,0 +1,37 @@
+{
+  "manifest_version": 3,
+  "name": "Job Agent Prefill",
+  "version": "1.5.0",
+  "description": "Fill an application form from your job-agent profile. Never submits.",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage",
+    "tabs",
+    "webNavigation"
+  ],
+  "host_permissions": [
+    "https://*/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Prefill this application"
+  },
+  "options_page": "options.html",
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*/*"
+      ],
+      "js": [
+        "resolver.generated.js",
+        "inject.js",
+        "floating.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": true
+    }
+  ]
+}

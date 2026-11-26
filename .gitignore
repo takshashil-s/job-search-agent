@@ -1,0 +1,21 @@
+node_modules/
+
+# Local state: SQLite db, the downloaded embedding model, run logs, caches.
+# The CI workflow caches this directory rather than committing it.
+data/
+
+# Personal: never commit.
+.env
+profile.json
+resume.*
+digest-preview.html
+
+# Windows crash dumps
+*.stackdump
+
+# Scratch Chrome profiles from debugging probes
+.*-tmp/
+probe-*.mjs
+
+# sync keeps the previous profile before overwriting
+profile.json.bak

@@ -1,0 +1,35 @@
+name: Tests
+
+# The pre-commit hook is the fast feedback loop, but it is local and
+# skippable (`--no-verify`, a different machine, a web edit). This is the
+# copy that cannot be skipped, so a red main branch is always visible.
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+# A new push supersedes the run in flight for the same ref.
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      # The database is the built-in node:sqlite, unflagged from Node 22.13.
+      # '22' resolves to the latest 22.x; package.json's engines guards it.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - run: npm ci
+
+      # The suite runs no network calls and needs no secrets: every outbound
+      # request is stubbed, so this stays green on a fork PR.
+      - run: npm test

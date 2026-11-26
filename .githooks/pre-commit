@@ -1,0 +1,45 @@
+#!/bin/sh
+#
+# Run the test suite before every commit.
+#
+# Committed to the repo rather than left in .git/hooks, which does not travel
+# with a clone. `npm install` points core.hooksPath here via the "prepare"
+# script; `npm run hooks` does the same by hand.
+#
+# Skip once with:  git commit --no-verify
+#
+set -e
+
+# Nothing staged means nothing to check (git itself will refuse the commit).
+if git diff --cached --quiet --diff-filter=ACMR; then
+  exit 0
+fi
+
+# Hooks do not inherit a login shell on Windows, so node may not be on PATH.
+if ! command -v node >/dev/null 2>&1; then
+  for d in "/c/Program Files/nodejs" "$HOME/.nvm/versions/node"/*/bin; do
+    [ -x "$d/node" ] && PATH="$d:$PATH" && export PATH && break
+  done
+fi
+if ! command -v node >/dev/null 2>&1; then
+  echo "pre-commit: node is not on PATH; skipping tests." >&2
+  echo "            run the suite yourself with: npm test" >&2
+  exit 0
+fi
+
+echo "pre-commit: running the test suite..."
+if node test/run-all.mjs --bail; then
+  exit 0
+fi
+
+cat >&2 <<'MSG'
+
+pre-commit: tests failed, so the commit was stopped.
+
+  see the failure again   npm test
+  run one file            node test/<name>.test.mjs
+  generated files stale   npm run build:ext
+  commit anyway           git commit --no-verify
+
+MSG
+exit 1
