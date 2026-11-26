@@ -13,7 +13,8 @@ payment method is needed anywhere.
 
 ## 1. Install three tools
 
-**Windows** (in PowerShell):
+**Windows** (in PowerShell; `winget` comes with Windows 10 and 11, or get it
+from <https://aka.ms/getwinget>):
 
 ```powershell
 winget install OpenJS.NodeJS.LTS
@@ -21,7 +22,7 @@ winget install Git.Git
 winget install GitHub.cli
 ```
 
-**Mac:** `brew install node git gh`
+**Mac** (with [Homebrew](https://brew.sh)): `brew install node git gh`
 
 **Other:** [Node.js](https://nodejs.org) (22.13 or newer),
 [Git](https://git-scm.com/downloads), [GitHub CLI](https://cli.github.com).
@@ -32,7 +33,8 @@ Then **close the terminal and open a new one**, so it finds them.
 
 - A **GitHub** account ([sign up](https://github.com/signup), free).
 - A **Cloudflare** account ([sign up](https://dash.cloudflare.com/sign-up),
-  free, no card). You can also sign up when setup opens Cloudflare.
+  free, no card). It hosts your private dashboard. You can also sign up when
+  setup opens Cloudflare.
 - Your **resume** (PDF, DOCX or TXT), and a few sentences on what you want.
 - The three things below. Setup asks for each one, opens its page, and checks
   it works, but it is quicker to have them ready.
@@ -78,7 +80,8 @@ npm run setup
 ```
 
 For `gh auth login`, pick **GitHub.com**, **HTTPS**, and **Login with a web
-browser**. Sign in as yourself.
+browser**. Sign in as yourself. The second line makes your own private copy of
+the template at <https://github.com/takshashil-s/job-search-agent>.
 
 Setup then walks you through everything, and opens each web page when you
 need it. You will:
@@ -108,6 +111,30 @@ there.
 yours, answer `n` and sign in as yourself. When you're done, sign out:
 `gh auth logout` and `npm run dash -- logout`.
 
+## Your links
+
+Bookmark these. Replace `<you>` with your GitHub username, and `<name>` with the
+workers.dev name you chose during setup. Setup prints your exact addresses at
+the end.
+
+| What | Where |
+|---|---|
+| Your dashboard (roles to track) | `https://job-search-agent.<name>.workers.dev` |
+| Your profile page (resume, expectations) | `https://job-search-agent.<name>.workers.dev/config` |
+| Your repository | `https://github.com/<you>/job-search-agent` |
+| Run history: nightly and weekly runs, and their logs | `https://github.com/<you>/job-search-agent/actions` |
+| GitHub secrets (keys used by the nightly run) | `https://github.com/<you>/job-search-agent/settings/secrets/actions` |
+| Cloudflare dashboard: your dashboard's code, database, logs and workers.dev name | <https://dash.cloudflare.com>, then **Workers & Pages** → **job-search-agent** |
+| Cloudflare database | <https://dash.cloudflare.com>, then **D1** (under **Storage & Databases**) → **job-search-agent** |
+| Gemini keys and usage | <https://aistudio.google.com/apikey> |
+| Groq keys and usage | <https://console.groq.com/keys> |
+| Gmail app passwords | <https://myaccount.google.com/apppasswords> |
+| Google 2-Step Verification | <https://myaccount.google.com/signinoptions/two-step-verification> |
+| The template (updates and issues) | <https://github.com/takshashil-s/job-search-agent> |
+
+Forgot your workers.dev name? It's shown on the Cloudflare dashboard under
+**Workers & Pages**, and saved as `DASH_URL` in your project's `.env` file.
+
 ---
 
 ## Every day
@@ -116,7 +143,7 @@ yours, answer `n` and sign in as yourself. When you're done, sign out:
   gap, and whether the posting says it sponsors visas. Two flags are worth
   acting on at once: **NO sponsorship** when you need a visa (skip it), and
   **level: above** (probably too senior).
-- **Use the dashboard** to mark roles *Applied*, *Interviewing*, *Offer*,
+- **Use the dashboard** (`https://job-search-agent.<name>.workers.dev`) to mark roles *Applied*, *Interviewing*, *Offer*,
   *Rejected* or *Not for me*. Marked roles stop appearing in the email. Roles
   you never touch are cleared from the inbox after 14 days.
 
@@ -126,27 +153,31 @@ password is also saved in the `.env` file in your project folder, as
 
 ## Changing what you're looking for
 
-Open your dashboard's `/config` page, edit the expectations (or upload a new
+Open your profile page (`https://job-search-agent.<name>.workers.dev/config`),
+edit the expectations (or upload a new
 resume), press **Parse again**, check the result, and press **Save**. The next
 nightly run uses it. You can also edit any field directly, such as titles,
 places or excluded words.
 
-To track a new set of employers straight away: on GitHub, open your
-repository → **Actions** → **Weekly company discovery** → **Run workflow**.
+To track a new set of employers straight away: open
+`https://github.com/<you>/job-search-agent/actions` → **Weekly company
+discovery** → **Run workflow**.
 
 To change a key or the email address, run `npm run setup` again. Press Enter
 to keep each answer you don't want to change.
 
 ## Optional: fill application forms faster
 
-The Chrome extension types your details into application forms. It never
+The extension for [Google Chrome](https://www.google.com/chrome/) types your
+details into application forms. It never
 presses Submit, and it cannot attach your resume (browsers do not allow it).
 
 ```bash
 npm run build:ext
 ```
 
-In Chrome, open `chrome://extensions`, turn on **Developer mode**, press
+In Chrome, type `chrome://extensions` in the address bar (it can't be a
+clickable link), turn on **Developer mode**, press
 **Load unpacked** and pick the `extension` folder. In the extension's options,
 paste your dashboard address and password and press **Save and test**.
 
@@ -166,10 +197,11 @@ paste your dashboard address and password and press **Save and test**.
 | Profile page: "the Groq backup has used its free per-minute allowance" | Wait a minute and press **Parse again**. |
 | Profile page note: "Read by the Groq backup" | It worked, using Groq. Check the result carefully. |
 | Email arrives but few or no roles have a fit score | Gemini's free tier was busy during scoring. Run `npm run setup` again and add a Groq key. Unscored roles are scored on a later night either way. |
-| Nightly log shows `groq 404: model does not exist` | Groq retired the model. Pick a current one at <https://console.groq.com/docs/models>, add it as a GitHub secret named `GROQ_MODEL`, and add a matching `GROQ_MODEL: ${{ secrets.GROQ_MODEL }}` line under the scoring step in `.github/workflows/discover.yml`. |
+| Nightly log shows `groq 404: model does not exist` | Groq retired the model. Pick a current one at <https://console.groq.com/docs/models>, add it as a secret named `GROQ_MODEL` at `https://github.com/<you>/job-search-agent/settings/secrets/actions`, and add a matching `GROQ_MODEL: ${{ secrets.GROQ_MODEL }}` line under the scoring step in `.github/workflows/discover.yml`. |
 | A nightly run fails at **Email digest** with "Username and Password not accepted" | Gmail refused the app password. Usually it was made while signed in to a different Google account than the sending address, or 2-Step Verification was turned off afterwards, which cancels app passwords. Run `npm run setup` again: it tests the saved password with Gmail, asks for a new one if it fails, updates GitHub, and starts a new nightly run. |
-| No email arrives | No email usually means nothing new. On GitHub, open **Actions** to see whether the nightly run succeeded; open a failed step to read the error. |
-| The shortlist looks off-target | Fix the titles, places and exclusions on `/config`. These, plus your resume, drive the ranking. |
+| No email arrives | No email usually means nothing new. Open `https://github.com/<you>/job-search-agent/actions` to see whether the nightly run succeeded; open a failed step to read the error. Also check Gmail's spam folder. |
+| The dashboard shows an error, or the profile page won't load | Open <https://dash.cloudflare.com> → **Workers & Pages** → **job-search-agent** → **Logs** to see the error. Running `npm run setup` again redeploys it. |
+| The shortlist looks off-target | Fix the titles, places and exclusions on your profile page (`/config`). These, plus your resume, drive the ranking. |
 
 Setting it up by hand instead, step by step: see "Deploy it once" in
 [docs/RUNBOOK.md](docs/RUNBOOK.md).
