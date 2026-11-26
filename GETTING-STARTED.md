@@ -42,13 +42,22 @@ No payment method is needed anywhere.
 
 ---
 
-## 1. Get the code
+## 1. Get your own copy
 
-Unzip the project (or clone it) into a folder, open a terminal there, then:
+1. Sign in to GitHub **as yourself**, open
+   <https://github.com/takshashil-s/job-search-agent> and press
+   **Use this template → Create a new repository**.
+2. Give it a name (say `my-job-agent`), choose **Private**, and press
+   **Create repository**. Keep it private: your settings and run history live
+   there. (Use the template rather than *Fork*: a fork of a public repository
+   cannot be made private.)
+3. Copy it to your computer and set it up:
 
 ```bash
+gh auth status                              # must show YOUR GitHub username; if not: gh auth login
+gh repo clone <your-username>/my-job-agent
+cd my-job-agent
 npm install
-git init -b main
 git config user.name  "Your Name"
 git config user.email "you@example.com"     # the email on your GitHub account
 npm run hooks                               # runs the tests before every commit
@@ -141,18 +150,18 @@ The last command prints your dashboard's address, something like
    required detail is missing (say, no email on your resume), the page tells
    you what to add before it saves.
 
-## 5. Put the code on GitHub
+## 5. Give GitHub your settings
+
+Save the two IDs you put in `dashboard/wrangler.toml` to your repository:
 
 ```bash
-gh auth status        # check it says YOUR GitHub username; if not: gh auth login
-gh repo create my-job-agent --private --source . --remote origin
-git add -A
-git commit -m "Initial setup"
-git push -u origin main
+git add dashboard/wrangler.toml
+git commit -m "Point the dashboard at my Cloudflare account"
+git push
 ```
 
-Keep the repository **private**. Then give GitHub your secrets. Each command
-asks you to paste a value:
+Then give GitHub your secrets. Run these inside the project folder, so they
+go to your repository. Each command asks you to paste a value:
 
 ```bash
 gh secret set GEMINI_API_KEY      # your Gemini key
@@ -169,7 +178,9 @@ and on Cloudflare (step 3) for the profile page.
 
 ## 6. Start it
 
-On GitHub, open your repository → **Actions**.
+On GitHub, open your repository → **Actions**. If GitHub asks, press
+**I understand my workflows, go ahead and enable them**. If a workflow below
+shows as disabled, open it and press **Enable workflow**.
 
 1. Choose **Weekly company discovery** → **Run workflow**. This finds the job
    boards of the employers listed on your profile page. It takes 10–20 minutes.

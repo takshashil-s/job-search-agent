@@ -79,8 +79,9 @@ unflagged from 22.13; CI runs 22). `.npmrc` sets `engine-strict`, so a wrong
 version fails at install rather than segfaulting later.
 
 ```bash
-git clone <this repository>
-cd job-agent-candidate
+# your own private copy, made with "Use this template" (not a fork)
+gh repo clone <your-username>/<your-copy>
+cd <your-copy>
 npm install
 ```
 

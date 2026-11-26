@@ -1,4 +1,4 @@
-# job-agent
+# job-search-agent
 
 A free job-search agent, configured from a resume upload and a paragraph of
 expectations. Discovers employers on its own, pulls postings from
@@ -37,6 +37,8 @@ over 1,100 test checks green and a nightly that runs unattended.
 **New here? Follow [GETTING-STARTED.md](GETTING-STARTED.md)**: setup on
 your own accounts, step by step, in about 45 minutes. The summary:
 
+0. Press **Use this template → Create a new repository** and make your copy
+   **Private** (a fork of a public repository cannot be private).
 1. Deploy the dashboard once — see [docs/RUNBOOK.md](docs/RUNBOOK.md),
    "Deploy it once" (needs `DASH_TOKEN` and `GEMINI_API_KEY` as Worker secrets).
 2. Open `/config` on the dashboard, **upload the candidate's resume** (PDF,
