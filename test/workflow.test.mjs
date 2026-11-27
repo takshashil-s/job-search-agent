@@ -25,4 +25,14 @@ t.ok('the sponsor registers refresh before ranking', registers && registers.at <
 t.ok('and a failure there does not stop the night',
   /- name: Refresh visa sponsor registers\s+continue-on-error: true/.test(yml));
 
+// The backstop gate. It must not depend on the cron strings (users shift
+// them), must let manual runs through, and must fail open.
+const gate = yml.slice(yml.indexOf('\n  gate:'), yml.indexOf('\n  discover:'));
+t.ok('a gate job runs before discovery', gate.length > 0 && /\n {4}needs: gate\n/.test(yml));
+t.ok('discovery only runs when the gate says so', /if: .*needs\.gate\.outputs\.run == 'true'/.test(yml));
+t.ok('the gate never names a cron schedule', !/37 [13] \* \* \*|github\.event\.schedule/.test(gate));
+t.ok('manual runs always go ahead', /"\$EVENT" != "schedule".*run=true/.test(gate));
+t.ok('an API failure counts as nothing done, so the run goes ahead', /\|\| echo 0/.test(gate));
+t.ok('the gate only reads Actions', /permissions:\s+actions: read\s+outputs:/.test(gate));
+
 t.done();

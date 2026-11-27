@@ -417,9 +417,11 @@ Release with Actions → Release; the version is recorded in
 ## Cost
 
 Everything is free; no payment method is on file. The only metered line worth
-watching is **GitHub Actions minutes** (2,000/month on a private repo):
-nightly ~4 min steady state, ~14 min after a cache eviction, weekly ~0.7 min.
-Roughly 300 min/month, ~15% of the allowance. Full breakdown in
+watching is **GitHub Actions minutes** (2,000/month on a private repo). On a
+large copy (166 boards, ~28k postings): nightly ~28 min, backstop ~1 min (the
+gate ends it), weekly ~7 min, about 930 min/month (47%). Smaller copies use far
+less. Before the per-provider bench and the backstop gate the same copy used
+~4,000 min/month. Full breakdown in
 [docs/RUNBOOK.md](docs/RUNBOOK.md) under "What it costs".
 
 ## Repository secrets

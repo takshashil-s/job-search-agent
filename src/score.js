@@ -10,7 +10,7 @@
  */
 import { readFileSync, existsSync } from 'node:fs';
 import { open } from './db.js';
-import { makeClient, NoProviderError, GEMINI_MODEL } from './lib/llm.js';
+import { makeClient, NoProviderError, RateLimited, GEMINI_MODEL } from './lib/llm.js';
 import { candidateText, levelRule } from './lib/profile-parse.js';
 
 const argv = process.argv.slice(2);
@@ -132,12 +132,19 @@ for (const [i, job] of rows.entries()) {
       `${provider}:${model}`, new Date().toISOString(), job.company, job.title);
     ok++;
     const spread = changes > 1 ? ` (applied to ${changes} listings)` : '';
-    console.log(`  [${String(i + 1).padStart(2)}/${rows.length}] ${String(r.fit).padStart(3)} ${r.verdict.padEnd(15)} ${label}${spread}`);
+    const via = provider === 'gemini' ? '' : `  [${provider}]`;
+    console.log(`  [${String(i + 1).padStart(2)}/${rows.length}] ${String(r.fit).padStart(3)} ${r.verdict.padEnd(15)} ${label}${spread}${via}`);
   } catch (err) {
     failed++;
     if (err instanceof NoProviderError) {
       console.error(`\nNo LLM provider available: ${err.message}`);
       console.error('Add GEMINI_API_KEY to .env (https://aistudio.google.com/apikey).');
+      break;
+    }
+    // Every provider is benched: waiting would only burn Actions minutes.
+    // Unscored roles are picked up first on a later night.
+    if (err instanceof RateLimited && /every configured/.test(err.message)) {
+      console.error(`\nStopping: ${err.message}. The ${rows.length - i} remaining role(s) are scored on a later night.`);
       break;
     }
     console.error(`  [${String(i + 1).padStart(2)}/${rows.length}] FAILED ${label}: ${err.message.slice(0, 90)}`);
