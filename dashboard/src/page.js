@@ -28,6 +28,7 @@ const SUB_LABEL=${JSON.stringify(Object.fromEntries(
 const SUB_INDUSTRY=${JSON.stringify(Object.fromEntries(Object.entries(INDUSTRIES)
     .flatMap(([ik, v]) => Object.keys(v.sub ?? {}).map((sk) => [sk, ik]))))};`;
 import { TOKENS, BASE, appbar, THEME_JS, AVATAR_JS, ICONS_JS, ico, FAVICON } from './shell.js';
+import { FIT_JS, FIT_OPS } from './fit-filter.js';
 
 /**
  * The tracker.
@@ -110,6 +111,10 @@ kbd{font:11.5px ui-monospace,monospace;border:1px solid var(--line2);border-bott
   background:var(--accent-soft);font-weight:620}
 .ctl select{border:0;background:none;padding:0;cursor:pointer;color:inherit;font-size:13px}
 .ctl select:focus{outline:none}
+.fitf input{width:52px;border:0;border-bottom:1px solid var(--line2);background:none;color:var(--fg);
+  font-size:13px;padding:0 2px;-moz-appearance:textfield}
+.fitf input:focus{outline:none;border-bottom-color:var(--accent)}
+.fitf input::-webkit-outer-spin-button,.fitf input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .hint{color:var(--muted);font-size:12.5px;margin:0 0 12px;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 
 /* Two grouped filters instead of seven loose ones. Each is a pill that says
@@ -313,6 +318,11 @@ ${appbar("tracker", { search: "Search company, title or location…" })}
       <span class="ctl grp" id="g_sector">${ico("bag", "ic14")}<span class="sum"></span>
         ${ico("caret", "ic14")}<div class="pop" id="p_sector" hidden></div></span>
       <span class="ctl">${ico("badge", "ic14")}<select id="verdict"></select></span>
+      <span class="ctl fitf" id="fitf">${ico("badge", "ic14")}<select id="fit_op" aria-label="Fit score comparison">${
+        FIT_OPS.map(([v, l]) => '<option value="' + v + '">' + l + '</option>').join('')}</select><input
+        id="fit_a" type="number" min="0" max="100" step="1" inputmode="numeric" placeholder="0–100"
+        aria-label="Fit score" hidden><span id="fit_and" hidden>and</span><input id="fit_b" type="number"
+        min="0" max="100" step="1" inputmode="numeric" placeholder="100" aria-label="Upper fit score" hidden></span>
       <span class="ctl">${ico("cal", "ic14")}<select id="added"></select></span>
       <span class="ctl">${ico("cal", "ic14")}<select id="posted"></select></span>
       <span class="ctl">${ico("sort", "ic14")}<select id="sort"></select></span>
@@ -358,6 +368,7 @@ ${appbar("tracker", { search: "Search company, title or location…" })}
 
 <script>
 ${INDUSTRY_LABEL_JS}
+${FIT_JS}
 ${ICONS_JS}
 ${THEME_JS}
 ${AVATAR_JS}
@@ -369,7 +380,7 @@ let all=[], tab='inbox', cursor=-1, lastChange=null;
  * verdict and added stay single -- one level each, nothing to group. */
 const MULTI=['continent','region','country','city','industry','subind'];
 const F={q:'',continent:[],region:[],country:[],city:[],
-  industry:[],subind:[],verdict:'',added:'',posted:'',sort:'fit',spon:false};
+  industry:[],subind:[],verdict:'',added:'',posted:'',fitOp:'',fitA:'',fitB:'',sort:'fit',spon:false};
 
 /* Seven controls in a row was a wall. Two pills, each opening a panel of
  * its levels, is the same power with one thing to look at. */
@@ -470,6 +481,7 @@ function passes(r,skip){
     if(want.length && !want.some(v=>hits(d,r,v))) return false;
   }
   if(F.spon && r.sponsorship!=='offered')return false;
+  if(!fitMatches(r.llm_fit,F.fitOp,F.fitA,F.fitB))return false;
   const q=F.q.trim().toLowerCase();
   if(q && !((r.company+' '+r.title+' '+(r.location||'')).toLowerCase().includes(q)))return false;
   return true;
@@ -782,7 +794,7 @@ function render(){
   stats(); paintTabs(); fillSelects(); insights(); donut();
   const rows=visible();
   if(cursor>=rows.length) cursor=rows.length-1;
-  const active=F.q||F.spon||DIM_KEYS.some(d=>set(d).length);
+  const active=F.q||F.spon||(F.fitOp&&F.fitA!=='')||DIM_KEYS.some(d=>set(d).length);
   $('#reset').hidden=!active;
   $('#filterbar').classList.toggle('on',Boolean(active));
   $('#hint').innerHTML=rows.length+' role'+(rows.length===1?'':'s')+(active?' matching filters':'')
@@ -944,9 +956,24 @@ for(const dim of ['verdict','added','posted']){
 }
 $('#sort').addEventListener('change',e=>{F.sort=e.target.value;render()});
 $('#spon').onclick=e=>{F.spon=!F.spon;e.currentTarget.setAttribute('aria-pressed',F.spon);render()};
+/* Fit score: pick a comparison, then type a number (two for "between"). */
+function fitUi(){
+  const op=F.fitOp;
+  $('#fit_a').hidden=!op; $('#fit_and').hidden=$('#fit_b').hidden=op!=='between';
+  $('#fitf').setAttribute('aria-pressed',Boolean(op&&F.fitA!==''));
+}
+$('#fit_op').addEventListener('change',e=>{
+  F.fitOp=e.target.value; fitUi();
+  if(F.fitOp&&F.fitA==='')$('#fit_a').focus();
+  cursor=-1; render();
+});
+for(const [id,k] of [['fit_a','fitA'],['fit_b','fitB']]){
+  $('#'+id).addEventListener('input',e=>{F[k]=e.target.value.trim(); fitUi(); cursor=-1; render();});
+}
 $('#reset').onclick=()=>{
   F.q=''; F.spon=false; openGroup=null;
   for(const dim of DIM_KEYS) F[dim]=MULTI.includes(dim)?[]:'';
+  F.fitOp=F.fitA=F.fitB=''; $('#fit_op').value=$('#fit_a').value=$('#fit_b').value=''; fitUi();
   $('#q').value=''; $('#spon').setAttribute('aria-pressed',false);
   cursor=-1; render();
 };
