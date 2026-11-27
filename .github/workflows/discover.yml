@@ -22,6 +22,9 @@ on:
         required: false
         default: '25'
 
+permissions:
+  contents: read
+
 concurrency:
   group: discover
   cancel-in-progress: false
@@ -33,14 +36,17 @@ env:
 
 jobs:
   discover:
+    # The template has no candidate, and on a public repository the digest
+    # and step summaries would be readable by anyone.
+    if: github.repository != 'takshashil-s/job-search-agent'
     runs-on: ubuntu-latest
     timeout-minutes: 120
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       # CI isn't held to the local Node 18; use a supported runtime here.
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '22'
           cache: npm
@@ -57,7 +63,7 @@ jobs:
       # so expensive work survives a timeout.
       - name: Restore job database and model
         id: cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: data
           key: job-agent-data-${{ github.run_id }}
@@ -107,7 +113,7 @@ jobs:
       # Everything below is cheap and can be redone; embeddings cannot.
       - name: Save job database and model
         if: always()
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: data
           key: job-agent-data-${{ github.run_id }}
@@ -124,7 +130,8 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
-        run: node src/score.js --top ${{ github.event.inputs.score_count || 25 }} --rpm 6
+          SCORE_COUNT: ${{ github.event.inputs.score_count || '25' }}
+        run: node src/score.js --top "$SCORE_COUNT" --rpm 6
         continue-on-error: true
 
       # Pull BEFORE the digest so anything marked in the browser is already
@@ -169,12 +176,12 @@ jobs:
       # takes the newest key with this prefix, which is this one.
       - name: Save the record of what was emailed
         if: always()
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: data
           key: job-agent-data-${{ github.run_id }}-sent
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: digest-${{ github.run_number }}
           path: digest.md

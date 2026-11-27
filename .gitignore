@@ -10,6 +10,9 @@ profile.json
 resume.*
 digest-preview.html
 
+# macOS Finder metadata
+.DS_Store
+
 # Windows crash dumps
 *.stackdump
 

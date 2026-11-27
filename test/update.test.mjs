@@ -2,8 +2,9 @@
  * scripts/update-lib.mjs -- what a template update writes, keeps, merges and
  * removes. A copy's own settings must survive every update.
  */
-import { readFileSync } from 'node:fs';
-import { planUpdate, mergeToml, mergePackage, summary, repoOf, KEEP, TEMPLATE } from '../scripts/update-lib.mjs';
+import { readdirSync, readFileSync } from 'node:fs';
+import { planUpdate, mergeToml, mergePackage, summary, repoOf, KEEP, TEMPLATE,
+  VERSION_RE, compareVersions, latestRelease, nextVersion } from '../scripts/update-lib.mjs';
 import { suite } from './helpers.mjs';
 
 const t = suite('update: bringing a copy up to date with the template');
@@ -84,6 +85,53 @@ t.ok('links the template commit', text.includes(`github.com/${TEMPLATE}/commit/a
 t.ok('lists changes, removals and skipped workflows', text.includes('`src/a.js`') && text.includes('`src/gone.js`') && text.includes('npm run update'));
 t.ok('says the settings are kept', /employer lists, discovered job boards and Cloudflare settings are kept/.test(text));
 t.is('remote', repoOf('https://github.com/someone/job-search-agent.git'), 'someone/job-search-agent');
+const released = summary({ sha: 'abcdef1234567', version: 'v1.3.0', writes: ['src/a.js'], removes: [], skipped: [] });
+t.ok('a release update names the version', released.includes('[v1.3.0]'));
+t.ok('and links its release notes', released.includes(`github.com/${TEMPLATE}/releases/tag/v1.3.0`));
+
+t.section('releases');
+// Real `git ls-remote --tags --refs` output: hash, a tab, the ref.
+const lsRemote = [
+  'a1\trefs/tags/v1.2.0', 'b2\trefs/tags/v1.10.0', 'c3\trefs/tags/v1.9.4',
+  'd4\trefs/tags/v2.0.0-beta', 'e5\trefs/tags/nightly', 'f6\trefs/tags/1.11.0',
+].join('\n');
+t.is('the newest release wins by number, not text (v1.10 > v1.9)', latestRelease(lsRemote), 'v1.10.0');
+t.is('a pre-release is never offered to copies', latestRelease('a\trefs/tags/v2.0.0-beta'), null);
+t.is('no release yet: null, so the update falls back to main', latestRelease(''), null);
+t.is('a release sorts above an older one', compareVersions('v1.2.10', 'v1.2.9') > 0, true);
+t.is('the first release is v1.0.0', nextVersion(null, 'fix'), 'v1.0.0');
+t.is('a fix bumps the last number', nextVersion('v1.2.3', 'fix'), 'v1.2.4');
+t.is('a feature bumps the middle and resets the last', nextVersion('v1.2.3', 'feature'), 'v1.3.0');
+t.is('a breaking change bumps the first', nextVersion('v1.2.3', 'breaking'), 'v2.0.0');
+t.ok('an unknown kind of change is refused', (() => { try { nextVersion('v1.0.0', 'major'); return false; } catch { return true; } })());
+t.ok('a version is a plain vX.Y.Z', VERSION_RE.test('v1.2.3') && !VERSION_RE.test('v1.2') && !VERSION_RE.test('1.2.3'));
+
+const upd = readFileSync('scripts/update.mjs', 'utf8');
+t.ok('npm run update installs the newest release', /latestRelease\(git\('ls-remote', '--tags', '--refs'/.test(upd) && upd.includes('refs/tags/${release}'));
+t.ok('and records it in .template-version', /version: release/.test(upd));
+
+t.section('the release workflow');
+const rel = readFileSync('.github/workflows/release.yml', 'utf8');
+t.ok('runs only in the template, only from main',
+  rel.includes(`github.repository == '${TEMPLATE}'`) && rel.includes("github.ref == 'refs/heads/main'"));
+t.ok('is started by hand with a choice of fix, feature or breaking',
+  /workflow_dispatch:/.test(rel) && /type: choice/.test(rel) && ['fix', 'feature', 'breaking'].every((c) => rel.includes(`- ${c}`)));
+t.ok('tests before it releases', rel.indexOf('npm test') > 0 && rel.indexOf('npm test') < rel.indexOf('gh release create'));
+t.ok('generates the release notes', /gh release create[^\n]*--generate-notes/.test(rel));
+
+t.section('workflow inputs never reach a script as text');
+// `${{ inputs.x }}` inside run: is pasted into the script before the shell
+// parses it, so a crafted value runs as code. Inputs may only be env values.
+for (const f of readdirSync('.github/workflows').filter((n) => n.endsWith('.yml'))) {
+  const bad = readFileSync(`.github/workflows/${f}`, 'utf8').split('\n')
+    .filter((line) => /\$\{\{\s*(inputs|github\.event\.inputs)\./.test(line) && !/^\s+[A-Z_]+: \$\{\{/.test(line));
+  t.eq(`${f}: inputs only as env values`, bad, []);
+}
+
+t.section('the template has no candidate');
+for (const f of ['discover.yml', 'discover-companies.yml']) {
+  t.ok(`${f} does not run in the template`, readFileSync(`.github/workflows/${f}`, 'utf8').includes(`github.repository != '${TEMPLATE}'`));
+}
 
 t.section('the weekly workflow');
 const wf = readFileSync('.github/workflows/template-update.yml', 'utf8');
