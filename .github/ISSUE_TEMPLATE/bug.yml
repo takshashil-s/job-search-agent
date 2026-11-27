@@ -1,0 +1,50 @@
+name: Bug report
+description: Something in the agent is broken or gives a wrong result.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Before you post: this page is public.** Do not paste API keys, tokens, app passwords, your `.env` file, your dashboard password (`DASH_TOKEN`), your resume or your profile. Replace them with `xxx`.
+
+        Opening this in **your own copy** of the agent? Only you will see it. To reach the maintainer, report it at <https://github.com/takshashil-s/job-search-agent/issues/new/choose>.
+
+        Setup questions are answered faster in [Q&A](https://github.com/takshashil-s/job-search-agent/discussions/categories/q-a).
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where did it happen?
+      options:
+        - npm run setup
+        - npm run update, or Update now on the About page
+        - The nightly run or its email
+        - The weekly company discovery
+        - The dashboard (tracker, profile or About page)
+        - The Chrome extension
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      placeholder: Setup stopped at step 5 with an error, but I expected it to print my dashboard address.
+    validations:
+      required: true
+  - type: textarea
+    id: error
+    attributes:
+      label: The error message
+      description: Copy it from the terminal, or from the failed step of the run on your repository's Actions tab. Remove any keys first.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Shown on your dashboard's About page (for example v1.0.6), or in `.template-version` in your project folder.
+  - type: input
+    id: system
+    attributes:
+      label: Computer and Node version
+      description: For setup and update problems. `node -v` prints the Node version.
+      placeholder: Windows 11, Node 22.13.1

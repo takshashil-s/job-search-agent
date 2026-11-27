@@ -1,0 +1,13 @@
+# The choices shown when someone opens a new issue. Copies of the template get
+# this file too; the links below always go to the template itself.
+blank_issues_enabled: true
+contact_links:
+  - name: Ask a question or get help with setup
+    url: https://github.com/takshashil-s/job-search-agent/discussions/categories/q-a
+    about: Setup stuck, a nightly run failing, or how something works. Search there first; someone may have asked already.
+  - name: Suggest an idea
+    url: https://github.com/takshashil-s/job-search-agent/discussions/categories/ideas
+    about: Talk an idea through before it becomes a feature request.
+  - name: Report a security problem privately
+    url: https://github.com/takshashil-s/job-search-agent/security/advisories/new
+    about: Never in a public issue. Only the maintainer sees these reports.
