@@ -162,6 +162,18 @@ jobs:
           DASH_URL: ${{ secrets.DASH_URL }}
         run: node src/email.js --top 30 --new-since 48
 
+      # Save again after the email. The save above runs before email.js
+      # records when it last sent, so that record was never kept: every run,
+      # including the 03:37 backstop, re-sent the same roles. A second key,
+      # because a cache key cannot be overwritten; the restore at the top
+      # takes the newest key with this prefix, which is this one.
+      - name: Save the record of what was emailed
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: data
+          key: job-agent-data-${{ github.run_id }}-sent
+
       - uses: actions/upload-artifact@v4
         with:
           name: digest-${{ github.run_number }}
