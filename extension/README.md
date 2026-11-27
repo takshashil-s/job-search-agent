@@ -12,12 +12,19 @@ browser session. No separate window, no terminal.
 
 ## Permissions
 
-The extension asks for access to each job site **the first time you prefill
-there**, not up front. Chrome shows a one-off prompt naming that site; accept
-it and the extension never asks again for that domain.
+**Why it asks for access to all `https://` sites:** job applications live on
+thousands of different domains (every company's Workday, Greenhouse, Lever or
+own careers site), so there is no fixed list to ask for. The manifest requests
+`https://*/*` so the floating **Prefill** button can appear on any
+application form. It reads only that page's field labels and visible text,
+never fills or sends anything until you click Prefill, and never submits. See
+[What this costs in privacy](#what-this-costs-in-privacy) for how to drop the
+always-on part.
 
-It holds standing access only to your own dashboard. If the badge shows
-**NO**, the prompt was dismissed — click the icon again and accept.
+Chrome may still hold that access back ("On click", see below). In that case
+it asks for each job site the first time you prefill there. Accept it and the
+extension never asks again for that domain. If the badge shows **NO**, the
+prompt was dismissed: click the icon again and accept.
 
 ## Use
 
