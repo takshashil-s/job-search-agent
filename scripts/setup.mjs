@@ -41,7 +41,13 @@ function fail(msg, detail) {
 // ---- running things ---------------------------------------------------
 // npm and npx are .cmd files on Windows, which only run through a shell; one
 // quoted command line avoids Node's warning about shell + separate arguments.
-const quote = (a) => (/^[\w./:=@-]+$/.test(a) ? a : `"${a.replace(/"/g, '\\"')}"`);
+const quote = (a) => {
+  if (/^[\w./:=@-]+$/.test(a)) return a;
+  // Only this project's own arguments pass through here; refuse any that
+  // cmd.exe could reinterpret rather than trying to escape them.
+  if (/["%!^&|<>\r\n\\]/.test(a)) throw new Error(`Refusing to pass ${JSON.stringify(a)} through the Windows shell.`);
+  return `"${a}"`;
+};
 function run(cmd, args, { input, inherit = false, cwd = ROOT } = {}) {
   const viaShell = WIN && (cmd === 'npm' || cmd === 'npx');
   const r = spawnSync(viaShell ? [cmd, ...args].map(quote).join(' ') : cmd, viaShell ? [] : args, {

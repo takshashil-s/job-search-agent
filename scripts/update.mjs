@@ -18,7 +18,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync, appendFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { TEMPLATE, VERSION_FILE, latestRelease, planUpdate, repoOf, summary } from './update-lib.mjs';
+import { TEMPLATE, VERSION_FILE, latestRelease, planUpdate, releaseMovesForward, repoOf, summary } from './update-lib.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 process.chdir(ROOT);
@@ -35,7 +35,13 @@ const say = (s = '') => console.log(s);
 function stop(msg) { console.error(`\n✖ ${msg}\n`); process.exit(1); }
 const git = (...a) => execFileSync('git', a, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const gitBuf = (...a) => execFileSync('git', a, { maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] });
-const quote = (a) => (/^[\w./:=@-]+$/.test(a) ? a : `"${a.replace(/"/g, '\\"')}"`);
+const quote = (a) => {
+  if (/^[\w./:=@-]+$/.test(a)) return a;
+  // Only this project's own arguments pass through here; refuse any that
+  // cmd.exe could reinterpret rather than trying to escape them.
+  if (/["%!^&|<>\r\n\\]/.test(a)) throw new Error(`Refusing to pass ${JSON.stringify(a)} through the Windows shell.`);
+  return `"${a}"`;
+};
 function npm(args) {
   const r = spawnSync(WIN ? ['npm', ...args].map(quote).join(' ') : 'npm', WIN ? [] : args,
     { shell: WIN, stdio: CI ? 'inherit' : 'pipe', encoding: 'utf8', env: { ...process.env, ONNXRUNTIME_NODE_INSTALL: 'skip' } });
@@ -65,6 +71,36 @@ const template = new Map(files.map((p) => [p, gitBuf('show', `${sha}:${p}`)]));
 
 const previous = existsSync(VERSION_FILE) ? JSON.parse(readFileSync(VERSION_FILE, 'utf8')) : null;
 const local = (p) => (existsSync(p) ? readFileSync(p) : null);
+
+// Never move a copy backwards. One made from main after the latest release,
+// or updated from main before releases existed, is already newer than it.
+if (release) {
+  let mainSha = null;
+  try {
+    git('fetch', '--depth', '500', '-q', SOURCE, 'main');
+    mainSha = git('rev-parse', 'FETCH_HEAD^{commit}');
+  } catch { /* without main's history the release installs as before */ }
+  const treeAt = (rev) => new Map(git('ls-tree', '-r', '--name-only', rev).split('\n').filter(Boolean).map((p) => [p, gitBuf('show', `${rev}:${p}`)]));
+  // A fresh copy has no .template-version; if it matches main exactly, it is on main.
+  let current = previous?.sha ?? null;
+  if (!current && mainSha) {
+    const atMain = planUpdate({ template: treeAt(mainSha), local, previous: [] });
+    if (!atMain.writes.size && !atMain.removes.length) current = mainSha;
+  }
+  const isAncestor = (a, b) => {
+    try { execFileSync('git', ['merge-base', '--is-ancestor', a, b], { stdio: 'ignore' }); return true; } catch { return false; }
+  };
+  if (!releaseMovesForward({ releaseSha: sha, current, isAncestor })) {
+    say(`This copy (template ${current.slice(0, 7)}) is newer than the latest release, ${release}. Nothing to install.`);
+    if (CI && process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, 'changed=false\n');
+    if (!CI && !previous) {
+      const atFiles = git('ls-tree', '-r', '--name-only', current).split('\n').filter(Boolean);
+      writeFileSync(VERSION_FILE, `${JSON.stringify({ template: TEMPLATE, version: null, sha: current, updatedAt: new Date().toISOString(), files: atFiles }, null, 2)}\n`);
+      git('add', VERSION_FILE); git('commit', '-q', '-m', `Record the job-search-agent template version (${current.slice(0, 7)})`); git('push', '-q');
+    }
+    process.exit(0);
+  }
+}
 const { writes, removes, skipped } = planUpdate({ template, local, previous: previous?.files ?? [], ci: CI && !WORKFLOWS });
 const versionText = `${JSON.stringify({ template: TEMPLATE, version: release, sha, updatedAt: new Date().toISOString(), files }, null, 2)}\n`;
 const versionChanged = previous?.sha !== sha || (previous?.version ?? null) !== release;

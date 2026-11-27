@@ -125,8 +125,9 @@ export function parseIreland(rows) {
   return rows.slice(head + 1).map((r) => (r[0] ?? '').trim()).filter((n) => n && !/total$/i.test(n));
 }
 
-const htmlText = (s) => s.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&')
-  .replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/\s+/g, ' ').trim();
+// &amp; is decoded last, or "&amp;quot;" would become a quote mark.
+const htmlText = (s) => s.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&quot;/g, '"')
+  .replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 
 /** Netherlands IND register: each sponsor is a <th scope="row"> in one long table. */
 export function parseNetherlands(html) {

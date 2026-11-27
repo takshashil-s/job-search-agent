@@ -105,6 +105,8 @@ t.eq('IND: one <th scope="row"> per sponsor', parseNetherlands(`<table><tr><th s
 <tr><th scope="row">Adyen N.V.</th><td>34259528</td></tr>
 <tr><th scope="row">"AAE" Advanced &amp; Automated B.V.</th><td>17037842</td></tr></table>`),
 ['Adyen N.V.', '"AAE" Advanced & Automated B.V.']);
+t.eq('text escaped twice keeps one level, not none', parseNetherlands('<th scope="row">A &amp;quot;B&amp;quot; &amp; C</th>'),
+  ['A &quot;B&quot; & C']);
 t.eq('SIRI: first cell of each row, header skipped', parseDenmark(`<table>
 <tr><td><h4>Name of company</h4></td><td><h4>CVR no.</h4></td></tr>
 <tr><td><p class="bodycopy-small">&amp;TRADITION A/S</p></td><td><p>18169304</p></td></tr>

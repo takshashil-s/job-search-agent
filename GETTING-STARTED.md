@@ -222,6 +222,11 @@ any changes of your own first; it will not run over them. Changes you made to
 the agent's own code are replaced, though they stay in your repository's
 history.
 
+Updates come as numbered releases (v1.0.1, v1.1.0 and so on), each with notes
+on what changed at <https://github.com/takshashil-s/job-search-agent/releases>.
+Your copy only ever moves forward: if it is already newer than the latest
+release, nothing is installed.
+
 **Or from your dashboard.** Open **About** in the sidebar: it shows which
 version you run and checks for updates, listing what is new. If you set up
 one-click updates during setup, press **Update now**: GitHub applies the
