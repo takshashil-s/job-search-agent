@@ -20,25 +20,25 @@ database_id = "REPLACE_WITH_ID_FROM_d1_create"
 [triggers]
 crons = ["13 4 * * *", "0 12 * * *"]
 `;
-const mineToml = `name = "job-agent-candidate"
+const mineToml = `name = "my-job-agent"
 main = "src/worker.js"
-account_id = "5f3d17058261a2fb2fb6f1eb81c50a88"
+account_id = "a1b2c3d4e5f60718293a4b5c6d7e8f90"
 [[d1_databases]]
 binding = "DB"
-database_name = "job-agent-candidate"
-database_id = "bab85dbf-2a84-4c21-b8c3-eeacce959613"
+database_name = "my-job-agent"
+database_id = "0f0e0d0c-0b0a-4908-8706-050403020100"
 [triggers]
 crons = ["13 4 * * *"]
 `;
 
 t.section('wrangler.toml');
 const merged = mergeToml(templateToml, mineToml);
-t.ok('keeps the dashboard name', merged.includes('name = "job-agent-candidate"'));
-t.ok('keeps the Cloudflare account', merged.includes('account_id = "5f3d17058261a2fb2fb6f1eb81c50a88"'));
-t.ok('keeps the database', merged.includes('database_name = "job-agent-candidate"') && merged.includes('bab85dbf-2a84-4c21-b8c3-eeacce959613'));
+t.ok('keeps the dashboard name', merged.includes('name = "my-job-agent"'));
+t.ok('keeps the Cloudflare account', merged.includes('account_id = "a1b2c3d4e5f60718293a4b5c6d7e8f90"'));
+t.ok('keeps the database', merged.includes('database_name = "my-job-agent"') && merged.includes('0f0e0d0c-0b0a-4908-8706-050403020100'));
 t.ok('takes a new setting from the template', merged.includes('"0 12 * * *"'));
 t.ok('no placeholder survives', !/REPLACE_WITH/.test(merged));
-t.is('name is not confused with database_name', merged.match(/^name = "(.+)"/m)[1], 'job-agent-candidate');
+t.is('name is not confused with database_name', merged.match(/^name = "(.+)"/m)[1], 'my-job-agent');
 
 t.section('package.json');
 const pkg = JSON.parse(mergePackage(JSON.stringify({ name: 'job-search-agent', scripts: { update: 'x', test: 'y' } }),
@@ -64,7 +64,7 @@ t.ok('a changed file is written', plan.writes.get('src/a.js')?.toString() === 'n
 t.ok('a new file is written', plan.writes.has('src/new.js'));
 t.ok('an unchanged file is left alone', !plan.writes.has('src/same.js'));
 t.ok('the discovered boards are kept', !plan.writes.has('companies.generated.json'));
-t.ok('wrangler.toml is merged, keeping the IDs', plan.writes.get('dashboard/wrangler.toml')?.toString().includes('bab85dbf'));
+t.ok('wrangler.toml is merged, keeping the IDs', plan.writes.get('dashboard/wrangler.toml')?.toString().includes('0f0e0d0c-0b0a'));
 t.eq('a file the template deleted is removed', plan.removes, ['src/gone.js']);
 t.ok('a file the user added is never removed', !plan.removes.includes('src/mine.js'));
 t.ok('workflows are updated by npm run update', plan.writes.has('.github/workflows/discover.yml'));
