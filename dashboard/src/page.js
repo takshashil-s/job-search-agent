@@ -184,6 +184,8 @@ kbd{font:11.5px ui-monospace,monospace;border:1px solid var(--line2);border-bott
 .role .sep{color:var(--faint);margin:0 5px}
 .role .ti{color:var(--muted);font-weight:550}
 .role:hover .co,.role:hover .ti{color:var(--accent)}
+.dates{white-space:nowrap}
+.dates .dot{margin-right:9px}
 .where{color:var(--muted);font-size:12.5px;margin-top:5px;display:flex;align-items:center;gap:9px;flex-wrap:wrap}
 .where .dot{color:var(--faint)}
 .where code{font-size:11px;color:var(--faint);font-family:ui-monospace,monospace}
@@ -312,6 +314,7 @@ ${appbar("tracker", { search: "Search company, title or location…" })}
         ${ico("caret", "ic14")}<div class="pop" id="p_sector" hidden></div></span>
       <span class="ctl">${ico("badge", "ic14")}<select id="verdict"></select></span>
       <span class="ctl">${ico("cal", "ic14")}<select id="added"></select></span>
+      <span class="ctl">${ico("cal", "ic14")}<select id="posted"></select></span>
       <span class="ctl">${ico("sort", "ic14")}<select id="sort"></select></span>
       <button class="ctl" id="spon" aria-pressed="false">${ico("shield", "ic14")}Sponsors</button>
         <button class="ctl" id="reset" hidden>Clear filters</button>
@@ -366,7 +369,7 @@ let all=[], tab='inbox', cursor=-1, lastChange=null;
  * verdict and added stay single -- one level each, nothing to group. */
 const MULTI=['continent','region','country','city','industry','subind'];
 const F={q:'',continent:[],region:[],country:[],city:[],
-  industry:[],subind:[],verdict:'',added:'',sort:'fit',spon:false};
+  industry:[],subind:[],verdict:'',added:'',posted:'',sort:'fit',spon:false};
 
 /* Seven controls in a row was a wall. Two pills, each opening a panel of
  * its levels, is the same power with one thing to look at. */
@@ -383,8 +386,11 @@ const LVL_CAP={continent:'Continent',region:'World region',country:'Country',
  * and which filter it hangs under. Everything else -- the predicate, the
  * option lists, the counts, the cascade and the reset -- is driven from
  * here, so adding a filter is one entry rather than six edits. */
-const DAYS=[['1','Added today'],['3','Last 3 days'],['7','Last 7 days'],
-  ['14','Last 14 days'],['30','Last 30 days']];
+/* "Found" is when this agent first saw a role; "Posted" is the date the job
+   board gives, which some boards omit (those roles drop out of a Posted filter). */
+const DAYS=[['1','today'],['3','last 3 days'],['7','last 7 days'],
+  ['14','last 14 days'],['30','last 30 days']];
+const dayLabel=(verb)=>v=>v==='1'?verb+' today':verb+': '+((DAYS.find(d=>d[0]===v)||[,v])[1]);
 const within=(iso,days)=>iso?(Date.now()-new Date(iso))<=Number(days)*86400000:false;
 const DIMS={
   continent:{get:r=>r.continent,      label:plabel, all:'All continents', place:true},
@@ -396,7 +402,9 @@ const DIMS={
   verdict: {get:r=>r.llm_verdict||'unscored',
             label:v=>v.charAt(0).toUpperCase()+v.slice(1),           all:'Any verdict'},
   added:   {get:null, match:(r,v)=>within(r.first_seen_at,v), values:DAYS.map(d=>d[0]),
-            label:v=>(DAYS.find(d=>d[0]===v)||[,v])[1],              all:'Any time'},
+            label:dayLabel('Found'),                                  all:'Found: any time'},
+  posted:  {get:null, match:(r,v)=>within(r.posted_at,v),     values:DAYS.map(d=>d[0]),
+            label:dayLabel('Posted'),                                 all:'Posted: any time'},
 };
 const DIM_KEYS=Object.keys(DIMS);
 const $=s=>document.querySelector(s);
@@ -475,6 +483,7 @@ function visible(){
     company:(a,b)=>a.company.localeCompare(b.company)||a.title.localeCompare(b.title),
     newest:(a,b)=>String(b.first_seen_at||'').localeCompare(String(a.first_seen_at||'')),
     oldest:(a,b)=>String(a.first_seen_at||'').localeCompare(String(b.first_seen_at||'')),
+    posted:(a,b)=>String(b.posted_at||'').localeCompare(String(a.posted_at||'')),
   }[F.sort];
   return rows.sort(by);
 }
@@ -587,7 +596,7 @@ function fillSelects(){
   const rows=inTab();
   for(const g of GROUPS) paintGroup(g,rows);
 
-  for(const dim of ['verdict','added']){
+  for(const dim of ['verdict','added','posted']){
     const d=DIMS[dim];
     const count=(v)=>rows.filter(r=>passes(r,dim)&&hits(dim,r,v)).length;
     $('#'+dim).innerHTML='<option value="">'+esc(d.all)+'</option>'
@@ -598,6 +607,7 @@ function fillSelects(){
 
   $('#sort').innerHTML=[['fit','Sort: Best fit'],['score','Sort: Rank score'],
     ['newest','Found: newest first'],['oldest','Found: oldest first'],
+    ['posted','Posted: newest first'],
     ['company','Sort: Company']]
     .map(([v,l])=>'<option value="'+v+'">'+l+'</option>').join('');
   $('#sort').value=F.sort;
@@ -751,8 +761,11 @@ function card(r,i){
         +'<span class="ti">'+esc(r.title)+'</span></a>'
       +'<div class="where">'+esc(r.location||'Location unstated')
         +'<span class="dot">•</span><code>'+esc(r.id)+'</code>'
-        +(r.first_seen_at?'<span class="dot">•</span><span title="'
-          +esc(new Date(r.first_seen_at).toLocaleString())+'">Found '+ago(r.first_seen_at)
+        +(r.first_seen_at||r.posted_at?'<span class="dates" title="'
+          +esc((r.posted_at?'Posted on the job board '+new Date(r.posted_at).toLocaleDateString()+'. ':'')
+            +(r.first_seen_at?'Found by the agent '+new Date(r.first_seen_at).toLocaleString()+'.':''))+'"><span class="dot">•</span>'
+          +(r.posted_at?'Posted '+ago(r.posted_at)+(r.first_seen_at?', found '+ago(r.first_seen_at):'')
+            :'Found '+ago(r.first_seen_at))
           +'</span>':'')+'</div>'
       +(tags?'<div class="tags">'+tags+'</div>':'')
       +(gaps[0]?'<div class="gap">'+esc(gaps[0])+'</div>':'')
@@ -926,7 +939,7 @@ function boot(){
   }
 }
 $('#q').addEventListener('input',e=>{F.q=e.target.value;cursor=-1;render()});
-for(const dim of ['verdict','added']){
+for(const dim of ['verdict','added','posted']){
   $('#'+dim).addEventListener('change',e=>{ F[dim]=e.target.value; cursor=-1; render(); });
 }
 $('#sort').addEventListener('change',e=>{F.sort=e.target.value;render()});

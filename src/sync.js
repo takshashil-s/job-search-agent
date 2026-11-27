@@ -15,6 +15,7 @@
  */
 import { open, transaction } from './db.js';
 import { loadEnv } from './lib/env.js';
+import { postedDate } from './lib/dates.js';
 
 loadEnv();
 
@@ -62,7 +63,8 @@ if (doPush) {
       MAX(url) AS url, source, MAX(score) AS score, tier,
       continent, region, country, city, industry, sub_industry,
       sponsorship, llm_fit, llm_verdict, llm_level, llm_sponsorship,
-      llm_salary, llm_gaps, MIN(first_seen_at) AS first_seen_at
+      llm_salary, llm_gaps, MIN(first_seen_at) AS first_seen_at,
+      MIN(posted_at) AS posted_at
     FROM jobs
     WHERE status = 'ranked' AND closed_at IS NULL
     GROUP BY company, LOWER(title)
@@ -73,6 +75,7 @@ if (doPush) {
   for (const r of roles) {
     r.sponsorship = r.llm_sponsorship ?? r.sponsorship;
     delete r.llm_sponsorship;
+    r.posted_at = postedDate(r.posted_at);
   }
 
   const out = await api('/api/sync', { method: 'POST', body: JSON.stringify({ roles }) });

@@ -119,7 +119,7 @@ t.section('POST /api/sync');
   const e = env();
   const res = await call('/api/sync', {
     method: 'POST',
-    body: { roles: [{ id: 'a', company: 'A', title: 'T', industry: 'fintech' }] },
+    body: { roles: [{ id: 'a', company: 'A', title: 'T', industry: 'fintech', posted_at: '2026-11-03T00:00:00.000Z' }] },
     e,
   });
   t.is('accepts a batch', res.status, 200);
@@ -128,9 +128,16 @@ t.section('POST /api/sync');
   // adding `country` and `city` to the sync shifted every bind after region,
   // and a hardcoded position only says "something moved".
   {
-    const w = e.DB.writes()[0];
+    const writes = e.DB.writes();
+    const alter = writes.findIndex((x) => /ALTER TABLE roles ADD COLUMN posted_at/.test(x.sql));
+    const w = writes.find((x) => x.sql.includes('INSERT INTO roles'));
+    // A dashboard created before posted_at existed has no such column, and
+    // its schema.sql will not add one; the first sync must.
+    t.ok('an older dashboard gets the posted_at column before the insert',
+      alter >= 0 && alter < writes.indexOf(w));
     const cols = w.sql.slice(w.sql.indexOf('(') + 1, w.sql.indexOf(')')).split(',').map((c) => c.trim());
     t.is('the industry is stored as its key', w.args[cols.indexOf('industry')], 'fintech');
+    t.is("the job board's posting date is stored", w.args[cols.indexOf('posted_at')], '2026-11-03T00:00:00.000Z');
     t.ok('and every column has a placeholder',
       cols.length === (w.sql.match(/VALUES \(([?,]+)\)/)[1].split(',').length));
   }

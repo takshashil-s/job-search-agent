@@ -177,6 +177,7 @@ const apiRoles = ROLES.map(([co, ti, loc, fit, verdict, level, spon, ind, sal, g
   id: id(i), company: co, title: ti, location: loc, url: `https://example.com/jobs/${i + 1}`, source: 'greenhouse',
   score: 0.8 - i * 0.03, tier: 'primary', industry: ind, sponsorship: spon, llm_fit: fit, llm_verdict: verdict,
   llm_level: level, llm_salary: sal, llm_gaps: JSON.stringify(gaps), llm_pitch: pitch, first_seen_at: hoursAgo(h),
+  posted_at: i === 2 ? null : hoursAgo([30, 50, 0, 200, 400, 900][i]),
   synced_at: hoursAgo(1), state: i === 1 ? 'applied' : null, note: null, tracked_at: i === 1 ? hoursAgo(2) : null,
 }));
 let saved = null;

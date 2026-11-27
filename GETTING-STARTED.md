@@ -158,6 +158,10 @@ Forgot your workers.dev name? It's shown on the Cloudflare dashboard under
 - **Use the dashboard** (`https://job-search-agent.<name>.workers.dev`) to mark roles *Applied*, *Interviewing*, *Offer*,
   *Rejected* or *Not for me*. Marked roles stop appearing in the email. Roles
   you never touch are cleared from the inbox after 14 days.
+- **Two dates on each role.** *Posted* is the date the company's job board
+  gives; some boards don't give one. *Found* is when the agent first saw the
+  role. They differ for the first run and for a newly added employer, when old
+  postings are all "found today". Filter or sort by either one.
 
   ![The dashboard: an inbox of roles with fit rings, tags and buttons to mark each one](docs/images/dashboard.png)
 

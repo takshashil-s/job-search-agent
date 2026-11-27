@@ -25,6 +25,7 @@ CREATE TABLE IF NOT EXISTS roles (
   llm_gaps        TEXT,
   llm_pitch       TEXT,
   first_seen_at   TEXT,
+  posted_at       TEXT,           -- the job board's own date; some boards omit it
   synced_at       TEXT NOT NULL
 );
 
