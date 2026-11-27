@@ -4,7 +4,7 @@
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { planUpdate, mergeToml, mergePackage, summary, repoOf, KEEP, TEMPLATE,
-  VERSION_RE, compareVersions, latestRelease, nextVersion } from '../scripts/update-lib.mjs';
+  VERSION_RE, compareVersions, latestRelease, nextVersion, releaseMovesForward } from '../scripts/update-lib.mjs';
 import { suite } from './helpers.mjs';
 
 const t = suite('update: bringing a copy up to date with the template');
@@ -139,5 +139,23 @@ t.ok('never runs in the template itself', wf.includes(`github.repository != '${T
 t.ok('may push a branch and open a pull request', /contents: write/.test(wf) && /pull-requests: write/.test(wf));
 t.ok('a failing update opens no pull request', /tests != 'pass'[\s\S]*exit 1/.test(wf) && /tests == 'pass'/.test(wf));
 t.ok('falls back to an issue when pull requests are not allowed', /gh issue create/.test(wf));
+
+
+t.section('never moving a copy backwards');
+// History: r1 (v1.0.0) <- m2 <- m3 (main). A copy can be on any of them.
+const history = ['r1', 'm2', 'm3'];
+const isAncestor = (a, b) => history.indexOf(a) >= 0 && history.indexOf(b) >= 0 && history.indexOf(a) <= history.indexOf(b);
+t.ok('a copy made from main after the release is not moved back',
+  !releaseMovesForward({ releaseSha: 'r1', current: 'm3', isAncestor }));
+t.ok('nor one updated from main before releases existed, if that commit is newer',
+  !releaseMovesForward({ releaseSha: 'r1', current: 'm2', isAncestor }));
+t.ok('a copy older than the release gets it',
+  releaseMovesForward({ releaseSha: 'm2', current: 'r1', isAncestor }));
+t.ok('a copy already on the release: the plan decides (normally nothing to do)',
+  releaseMovesForward({ releaseSha: 'r1', current: 'r1', isAncestor }));
+t.ok('an unknown position (an old or hand-edited copy) gets the release',
+  releaseMovesForward({ releaseSha: 'r1', current: null, isAncestor }));
+t.ok('a commit outside the fetched history counts as older, so the release installs',
+  releaseMovesForward({ releaseSha: 'r1', current: 'very-old', isAncestor }));
 
 t.done();

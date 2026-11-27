@@ -98,6 +98,20 @@ export function latestRelease(lsRemote) {
   return tags.sort(compareVersions).at(-1) ?? null;
 }
 
+/**
+ * Whether installing the release would move this copy forward. A copy can be
+ * newer than the latest release: made from the template's main branch after
+ * it, or updated from main before releases existed. Installing the release
+ * then would quietly undo changes, so it is skipped.
+ *   current:     the template commit the copy is on, or null if unknown (an
+ *                older copy, or one changed by hand): then the release installs
+ *   isAncestor:  (a, b) => is commit a part of b's history
+ */
+export function releaseMovesForward({ releaseSha, current, isAncestor }) {
+  if (!current || current === releaseSha) return true;
+  return !isAncestor(releaseSha, current);
+}
+
 /** The release after `current` for a fix, a feature or a breaking change. The first release is v1.0.0. */
 export function nextVersion(current, change) {
   if (!['fix', 'feature', 'breaking'].includes(change)) throw new Error(`Unknown change "${change}": use fix, feature or breaking.`);
