@@ -20,13 +20,13 @@ const who = parseWhoami(`${BANNER}
 ┌──────────────────────────────────┬──────────────────────────────────┐
 │ Account Name                     │ Account ID                       │
 ├──────────────────────────────────┼──────────────────────────────────┤
-│ Someone@example.com's Account    │ 5f3d17058261a2fb2fb6f1eb81c50a88 │
+│ Someone@example.com's Account    │ a1b2c3d4e5f60718293a4b5c6d7e8f90 │
 ├──────────────────────────────────┼──────────────────────────────────┤
 │ Team Account                     │ 0123456789abcdef0123456789abcdef │
 └──────────────────────────────────┴──────────────────────────────────┘`);
 t.is('email', who.email, 'someone@example.com');
 t.eq('every account, header row skipped', who.accounts, [
-  { name: "Someone@example.com's Account", id: '5f3d17058261a2fb2fb6f1eb81c50a88' },
+  { name: "Someone@example.com's Account", id: 'a1b2c3d4e5f60718293a4b5c6d7e8f90' },
   { name: 'Team Account', id: '0123456789abcdef0123456789abcdef' },
 ]);
 t.is('logged out is null', parseWhoami('You are not authenticated. Please run `wrangler login`.'), null);
@@ -37,10 +37,10 @@ t.is('id from d1 create', parseD1Id(`✅ Successfully created DB 'job-search-age
 [[d1_databases]]
 binding = "DB"
 database_name = "job-search-agent"
-database_id = "bab85dbf-2a84-4c21-b8c3-eeacce959613"`), 'bab85dbf-2a84-4c21-b8c3-eeacce959613');
+database_id = "0f0e0d0c-0b0a-4908-8706-050403020100"`), '0f0e0d0c-0b0a-4908-8706-050403020100');
 t.is('nothing to find', parseD1Id('✘ [ERROR] A request to the Cloudflare API failed.'), null);
-const list = `${BANNER}[\n  {"uuid": "bab85dbf-2a84-4c21-b8c3-eeacce959613", "name": "job-search-agent"},\n  {"uuid": "11111111-2222-3333-4444-555555555555", "name": "other"}\n]\n`;
-t.is('found by name, past the colour-coded [WARNING] banner', findD1(list, 'job-search-agent'), 'bab85dbf-2a84-4c21-b8c3-eeacce959613');
+const list = `${BANNER}[\n  {"uuid": "0f0e0d0c-0b0a-4908-8706-050403020100", "name": "job-search-agent"},\n  {"uuid": "11111111-2222-3333-4444-555555555555", "name": "other"}\n]\n`;
+t.is('found by name, past the colour-coded [WARNING] banner', findD1(list, 'job-search-agent'), '0f0e0d0c-0b0a-4908-8706-050403020100');
 t.is('absent name', findD1(list, 'nope'), null);
 t.is('empty list', findD1('[]', 'job-search-agent'), null);
 t.is('not JSON', findD1('✘ [ERROR] Not logged in', 'job-search-agent'), null);
@@ -51,7 +51,7 @@ const noSub = `Uploaded job-search-agent (3.15 sec)
 ? Would you like to register a workers.dev subdomain now?
 🤖 Using fallback value in non-interactive context: no
 ✘ [ERROR] You can either deploy your worker to one or more routes by specifying them in your wrangler.toml file, or register a workers.dev subdomain here:
-  https://dash.cloudflare.com/5f3d17058261a2fb2fb6f1eb81c50a88/workers/onboarding`;
+  https://dash.cloudflare.com/a1b2c3d4e5f60718293a4b5c6d7e8f90/workers/onboarding`;
 t.ok('spots the missing subdomain', needsSubdomain(noSub));
 t.is('a dash.cloudflare.com link is not the dashboard address', parseDeployUrl(noSub), null);
 const deployed = `Uploaded job-search-agent (2.81 sec)
@@ -89,16 +89,16 @@ t.ok('the real wrangler.toml has every key setup edits, placeholder or not',
 t.is('the template ships the account placeholder', tomlValue(toml, 'account_id'), 'REPLACE_WITH_CANDIDATE_ACCOUNT_ID');
 t.is('and the database placeholder', tomlValue(toml, 'database_id'), 'REPLACE_WITH_ID_FROM_d1_create');
 t.is('database name', tomlValue(toml, 'database_name'), 'job-search-agent');
-const set = setTomlValue(setTomlValue(toml, 'account_id', '5f3d17058261a2fb2fb6f1eb81c50a88'),
-  'database_id', 'bab85dbf-2a84-4c21-b8c3-eeacce959613');
-t.is('account set', tomlValue(set, 'account_id'), '5f3d17058261a2fb2fb6f1eb81c50a88');
-t.is('database set', tomlValue(set, 'database_id'), 'bab85dbf-2a84-4c21-b8c3-eeacce959613');
+const set = setTomlValue(setTomlValue(toml, 'account_id', 'a1b2c3d4e5f60718293a4b5c6d7e8f90'),
+  'database_id', '0f0e0d0c-0b0a-4908-8706-050403020100');
+t.is('account set', tomlValue(set, 'account_id'), 'a1b2c3d4e5f60718293a4b5c6d7e8f90');
+t.is('database set', tomlValue(set, 'database_id'), '0f0e0d0c-0b0a-4908-8706-050403020100');
 t.is('only those two lines change', set.split('\n').filter((l, i) => l !== toml.split('\n')[i]).length, 2);
 t.is('database_name is not mistaken for database_id', tomlValue(set, 'database_name'), 'job-search-agent');
 t.throws('a missing key is an error, not a silent no-op', () => setTomlValue('name = "x"', 'account_id', 'y'));
 t.ok('placeholder is not an account id', !isAccountId('REPLACE_WITH_CANDIDATE_ACCOUNT_ID'));
-t.ok('real account id', isAccountId('5f3d17058261a2fb2fb6f1eb81c50a88'));
-t.ok('uuid', isUuid('bab85dbf-2a84-4c21-b8c3-eeacce959613') && !isUuid('REPLACE_WITH_ID_FROM_d1_create'));
+t.ok('real account id', isAccountId('a1b2c3d4e5f60718293a4b5c6d7e8f90'));
+t.ok('uuid', isUuid('0f0e0d0c-0b0a-4908-8706-050403020100') && !isUuid('REPLACE_WITH_ID_FROM_d1_create'));
 
 t.section('.env');
 const example = readFileSync('.env.example', 'utf8');
