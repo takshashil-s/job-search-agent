@@ -96,7 +96,11 @@ need it. You will:
    password.
 4. **Choose a name for your dashboard's address,** once, if your Cloudflare
    account is new. Answer `y` and type something like your GitHub username.
-5. **Fill in your profile.** Your profile page opens already signed in. Write
+5. **Optionally, set up one-click updates.** Two more tokens (one from GitHub,
+   one from Cloudflare) let your dashboard install updates with one click.
+   Setup shows exactly which buttons to press. Skip it if you like; you can
+   still update with `npm run update`, and add it later by running setup again.
+6. **Fill in your profile.** Your profile page opens already signed in. Write
    what you want, drop in your resume, check what it filled in, press **Save**.
 
 Everything else it does by itself: creating your dashboard, saving every key
@@ -130,6 +134,7 @@ the end.
 |---|---|
 | Your dashboard (roles to track) | `https://job-search-agent.<name>.workers.dev` |
 | Your profile page (resume, expectations) | `https://job-search-agent.<name>.workers.dev/config` |
+| About: your version and updates | `https://job-search-agent.<name>.workers.dev/about` |
 | Your repository | `https://github.com/<you>/job-search-agent` |
 | Run history: nightly and weekly runs, and their logs | `https://github.com/<you>/job-search-agent/actions` |
 | GitHub secrets (keys used by the nightly run) | `https://github.com/<you>/job-search-agent/settings/secrets/actions` |
@@ -217,6 +222,13 @@ any changes of your own first; it will not run over them. Changes you made to
 the agent's own code are replaced, though they stay in your repository's
 history.
 
+**Or from your dashboard.** Open **About** in the sidebar: it shows which
+version you run and checks for updates, listing what is new. If you set up
+one-click updates during setup, press **Update now**: GitHub applies the
+update, tests it and redeploys your dashboard, and the page reloads when the
+new version is live (about five minutes). Without one-click updates, it tells
+you to run `npm run update`.
+
 **You don't have to remember.** Every Monday the *Template updates* workflow
 checks for you. When there is something new, it opens a pull request in your
 repository, already tested: press **Merge** on GitHub and the nightly search
@@ -249,6 +261,9 @@ paste your dashboard address and password and press **Save and test**.
 | PowerShell: "running scripts is disabled on this system" | Run `npm.cmd run setup` instead, or once: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`. |
 | `npm run update` says you have changes that are not committed | Commit them, or set them aside with `git stash`, then run it again. |
 | The *Template updates* workflow opened an issue saying it is not allowed to open pull requests | Open `https://github.com/<you>/job-search-agent/settings/actions`, tick **Allow GitHub Actions to create and approve pull requests**, and save. Or just run `npm run update`. |
+| About page: "Version unknown" | Your copy has not recorded its template version yet. Run `npm run update` once. |
+| About page: "Update now" says GitHub refused the token | The GitHub token expired or lacks a permission. Run `npm run setup` again and make a new one (Actions, Contents and Workflows: read and write, on this repository only). |
+| About page: the new version is not live after 25 minutes | Open the link it shows (your repository → **Actions** → **Update now**). A failed run means the update broke a test and nothing changed; run `npm run update` to see why. If it says the dashboard was not redeployed, run `npm run deploy:dash`. |
 | The *Template updates* workflow failed | The latest template breaks a test in your copy, so nothing was offered. Run `npm run update` to see which test; it undoes itself. |
 | `npm error enoent` … `package.json` | You are not in the project folder. Run `cd job-search-agent` first. |
 | `gh repo create` made the repository but the folder is empty | GitHub was still copying it. Wait ten seconds, delete the empty folder, then run `gh repo clone <your-username>/job-search-agent`. |

@@ -18,12 +18,13 @@ import {
   repoFromRemote, tomlValue, setTomlValue, isAccountId, parseEnv, mergeEnv,
   cleanAppPassword, looksLikeAppPassword, looksLikeEmail, noreplyEmail,
 } from './setup-lib.mjs';
+import { deployVarArgs } from './deploy-vars.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 process.chdir(ROOT);
 const WIN = process.platform === 'win32';
 const TOML = 'dashboard/wrangler.toml';
-const TOTAL = 8;
+const TOTAL = 9;
 
 // ---- output -----------------------------------------------------------
 const say = (s = '') => console.log(s);
@@ -81,6 +82,16 @@ async function status(url, init) {
 const verdict = (s, good, bad) => (good.includes(s) ? 'ok' : bad.includes(s) ? 'bad' : 'unknown');
 const checkGemini = async (k) => verdict(await status(
   `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(k)}`), [200], [400, 401, 403]);
+const checkGitHubToken = async (k, repo) => verdict(await status(`https://api.github.com/repos/${repo}/actions/workflows`,
+  { headers: { authorization: `Bearer ${k}`, accept: 'application/vnd.github+json', 'user-agent': 'job-search-agent' } }), [200], [401, 403, 404]);
+async function checkCloudflareToken(k) {
+  try {
+    const r = await fetch('https://api.cloudflare.com/client/v4/user/tokens/verify',
+      { headers: { authorization: `Bearer ${k}` }, signal: AbortSignal.timeout(20000) });
+    const j = await r.json().catch(() => ({}));
+    return j.success && j.result?.status === 'active' ? 'ok' : r.status >= 500 ? 'unknown' : 'bad';
+  } catch { return 'unknown'; }
+}
 const checkGroq = async (k) => verdict(await status('https://api.groq.com/openai/v1/models',
   { headers: { authorization: `Bearer ${k}` } }), [200], [401, 403]);
 async function checkSmtp(user, pass) {
@@ -171,6 +182,12 @@ async function github() {
     }
   }
   ok(`Your repository: https://github.com/${repo}`);
+  // Brings a fresh copy up to the latest template and records its version
+  // (.template-version), which the dashboard's About page compares against.
+  const u = run(process.execPath, [join(ROOT, 'scripts', 'update.mjs'), '--no-deploy']);
+  const last = u.out.trim().split('\n').filter(Boolean).pop() ?? '';
+  if (u.ok) ok(last.replace(/^✓\s*/, ''));
+  else note(`Could not check the template for updates just now. Run npm run update later. (${last})`);
   return repo;
 }
 
@@ -277,14 +294,15 @@ async function keys() {
 async function dashboard(v) {
   step('Your dashboard');
   note('Deploying...');
-  let r = wrangler(['deploy']);
+  const DEPLOY = ['deploy', ...deployVarArgs(ROOT)];
+  let r = wrangler(DEPLOY);
   if (needsEmailVerify(r.out)) fail('Cloudflare wants your email address verified first: click the link in the email Cloudflare sent you.', r.out);
   if (needsSubdomain(r.out)) {
     say('\n  Your Cloudflare account needs a free workers.dev address (once only).');
     note('When asked "Would you like to register a workers.dev subdomain now?", type  y');
     note('then a name, e.g. your GitHub username. If the name is taken, try another.\n');
-    wrangler(['deploy'], { inherit: true });
-    r = wrangler(['deploy']);
+    wrangler(DEPLOY, { inherit: true });
+    r = wrangler(DEPLOY);
   }
   const url = parseDeployUrl(r.out);
   if (!r.ok || !url) fail('Deploying the dashboard failed.', r.out);
@@ -331,6 +349,50 @@ function githubSecrets(repo, v, url) {
   const p = run('git', ['push', '-u', 'origin', 'HEAD']);
   if (!p.ok) fail('Could not push to GitHub.', p.out);
   ok('Secrets saved, and your dashboard settings pushed');
+}
+
+async function oneClick(repo) {
+  step('One-click updates (optional)');
+  note("With two more tokens, your dashboard's About page can update this agent with one");
+  note('click: GitHub applies the update, tests it and redeploys the dashboard. Without them,');
+  note('updates still work: you run  npm run update  yourself.');
+  const env = parseEnv(readFileSync('.env', 'utf8'));
+  const have = Boolean(env.UPDATE_TOKEN && env.CLOUDFLARE_API_TOKEN);
+  if (!(await yes(have ? 'Keep one-click updates (checks the saved tokens)?' : 'Set up one-click updates now?', have))) {
+    note('Skipped. Run npm run setup again any time to add them.');
+    return;
+  }
+
+  say('\n  1. A GitHub token for this repository only.');
+  if (!env.UPDATE_TOKEN) {
+    note('Opening https://github.com/settings/personal-access-tokens/new');
+    openUrl('https://github.com/settings/personal-access-tokens/new');
+  }
+  note('  Token name: job agent updates. Expiration: your choice (a year is fine).');
+  note(`  Repository access: Only select repositories -> ${repo}`);
+  note('  Repository permissions: Actions, Contents and Workflows -> Read and write.');
+  note('  Press Generate token and copy it (it starts with github_pat_).');
+  const gh = await askKey({ label: 'GitHub token', saved: env.UPDATE_TOKEN, check: (k) => checkGitHubToken(k, repo) });
+
+  say('\n  2. A Cloudflare token that can redeploy your dashboard.');
+  if (!env.CLOUDFLARE_API_TOKEN) {
+    note('Opening https://dash.cloudflare.com/profile/api-tokens');
+    openUrl('https://dash.cloudflare.com/profile/api-tokens');
+  }
+  note('  Create Token -> "Edit Cloudflare Workers" -> Use template.');
+  note('  Add a permission row: Account | D1 | Edit.');
+  note('  Account Resources: your account. Zone Resources: All zones.');
+  note('  Continue to summary -> Create Token, and copy it.');
+  const cf = await askKey({ label: 'Cloudflare token', saved: env.CLOUDFLARE_API_TOKEN, check: checkCloudflareToken });
+
+  const w = wrangler(['secret', 'put', 'GITHUB_TOKEN'], { input: gh });
+  if (!w.ok) fail('Could not save the GitHub token on Cloudflare.', w.out);
+  for (const [k, val] of [['UPDATE_TOKEN', gh], ['CLOUDFLARE_API_TOKEN', cf]]) {
+    const r = run('gh', ['secret', 'set', k, '-R', repo], { input: val });
+    if (!r.ok) fail(`Could not save ${k} on GitHub.`, r.out);
+  }
+  writeFileSync('.env', mergeEnv(readFileSync('.env', 'utf8'), { UPDATE_TOKEN: gh, CLOUDFLARE_API_TOKEN: cf }));
+  ok('One-click updates are ready: your dashboard -> About -> Check for updates');
 }
 
 async function profile(url, token) {
@@ -401,6 +463,7 @@ await cloudflare();
 const v = await keys();
 const url = await dashboard(v);
 githubSecrets(repo, v, url);
+await oneClick(repo);
 await profile(url, v.DASH_TOKEN);
 await firstRuns(repo);
 

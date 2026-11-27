@@ -5,9 +5,10 @@
  *   npm run update -- --check    only say whether an update is available
  *   npm run update -- --no-deploy
  *
- * Also run by .github/workflows/template-update.yml with --ci, which applies
- * the update and tests it but leaves committing to the workflow (it opens a
- * pull request) and skips workflow files, which GitHub's token cannot change.
+ * Also run with --ci by .github/workflows/template-update.yml (weekly pull
+ * request) and update-now.yml (the dashboard's Update now button): it applies
+ * and tests the update, leaving committing to the workflow. Workflow files are
+ * skipped unless --workflows says the token may change them.
  *
  * A failed test undoes every change, so a broken update never lands.
  */
@@ -23,6 +24,9 @@ const argv = process.argv.slice(2);
 const has = (f) => argv.includes(`--${f}`);
 const arg = (f) => { const i = argv.indexOf(`--${f}`); return i < 0 ? null : argv[i + 1]; };
 const CI = has('ci');
+// With a token allowed to change workflow files (the Update now workflow's
+// UPDATE_TOKEN), CI mode includes them too.
+const WORKFLOWS = has('workflows');
 const WIN = process.platform === 'win32';
 
 const say = (s = '') => console.log(s);
@@ -52,7 +56,7 @@ const template = new Map(files.map((p) => [p, gitBuf('show', `${sha}:${p}`)]));
 
 const previous = existsSync(VERSION_FILE) ? JSON.parse(readFileSync(VERSION_FILE, 'utf8')) : null;
 const local = (p) => (existsSync(p) ? readFileSync(p) : null);
-const { writes, removes, skipped } = planUpdate({ template, local, previous: previous?.files ?? [], ci: CI });
+const { writes, removes, skipped } = planUpdate({ template, local, previous: previous?.files ?? [], ci: CI && !WORKFLOWS });
 const versionText = `${JSON.stringify({ template: TEMPLATE, sha, updatedAt: new Date().toISOString(), files }, null, 2)}\n`;
 const versionChanged = previous?.sha !== sha;
 

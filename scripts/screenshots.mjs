@@ -89,20 +89,21 @@ const SETUP_SESSION = `$ npm run setup
 Job search agent setup. About 15 minutes of your time; answer the questions as they come.
 Run it again at any point: it keeps everything already done.
 
-━━ Step 1 of 8: Tools ━━
+━━ Step 1 of 9: Tools ━━
   ✓ Node 22.13.1, Git and the GitHub CLI are ready
 
-━━ Step 2 of 8: GitHub ━━
+━━ Step 2 of 9: GitHub ━━
   Signed in to GitHub as "takshashil-s". Is this YOUR account? (Y/n): »y
   ✓ Your repository: https://github.com/takshashil-s/job-search-agent
+  ✓ Already up to date with takshashil-s/job-search-agent (c97e389).
 
-━━ Step 3 of 8: Cloudflare ━━
+━━ Step 3 of 9: Cloudflare ━━
   Signed in to Cloudflare as "takshashil@example.com". Is this YOUR account? (Y/n): »y
   ✓ Signed in, and the dashboard is pinned to your account
   Creating your database...
   ✓ Database ready
 
-━━ Step 4 of 8: Keys ━━
+━━ Step 4 of 9: Keys ━━
   Gemini is the AI that reads your resume and the job postings.
   Opening https://aistudio.google.com/apikey : sign in, press "Create API key", copy it.
   Gemini API key: »AIza…
@@ -117,20 +118,26 @@ Run it again at any point: it keeps everything already done.
   Where should the daily email go? [you@gmail.com]: »
   ✓ Saved in .env on this computer (never uploaded: it is in .gitignore)
 
-━━ Step 5 of 8: Your dashboard ━━
+━━ Step 5 of 9: Your dashboard ━━
   Deploying...
   Waiting for the address to come online (new ones take a few minutes)....
   ✓ Dashboard: https://job-search-agent.takshashil-s.workers.dev
 
-━━ Step 6 of 8: GitHub secrets ━━
+━━ Step 6 of 9: GitHub secrets ━━
   ✓ Secrets saved, and your dashboard settings pushed
 
-━━ Step 7 of 8: Your profile ━━
+━━ Step 7 of 9: One-click updates (optional) ━━
+  With two more tokens, your dashboard's About page can update this agent with one
+  click: GitHub applies the update, tests it and redeploys the dashboard.
+  Set up one-click updates now? (y/N): »n
+  Skipped. Run npm run setup again any time to add them.
+
+━━ Step 8 of 9: Your profile ━━
   Your profile page is opening in the browser. On it: ...
   Press Enter once you have pressed Save: »
   ✓ Profile saved
 
-━━ Step 8 of 8: First runs ━━
+━━ Step 9 of 9: First runs ━━
   Finding the job boards of the employers on your profile (usually 10-20 minutes).
   ✓ Company discovery done, and the first nightly run has started
 

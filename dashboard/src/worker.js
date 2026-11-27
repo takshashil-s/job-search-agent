@@ -1,6 +1,7 @@
 import { PAGE } from './page.js';
 import { CONFIG_PAGE } from './config-page.js';
 import { ANALYTICS_PAGE } from './analytics-page.js';
+import { ABOUT_PAGE, TEMPLATE_REPO } from './about-page.js';
 import { buildValues } from './formfill.generated.js';
 import { PLACES, resolvePlace } from '../../src/lib/match.js';
 import { INBOX_EXPIRY_DAYS, AUTO_NOTE, EXPIRE_SQL } from '../../src/lib/states.js';
@@ -269,6 +270,12 @@ export default {
       });
     }
 
+    if (pathname === '/about') {
+      return new Response(ABOUT_PAGE, {
+        headers: { 'content-type': 'text/html; charset=utf-8' },
+      });
+    }
+
     if (pathname === '/config') {
       return new Response(CONFIG_PAGE, {
         headers: { 'content-type': 'text/html; charset=utf-8' },
@@ -325,6 +332,48 @@ export default {
       // The cron's job, on demand -- for a manual run and for checking it.
       if (pathname === '/api/expire' && request.method === 'POST') {
         return json({ ok: true, expired: await expireInbox(env), days: INBOX_EXPIRY_DAYS });
+      }
+
+      // ---- about and updates ----------------------------------------
+      // The deploy stamps TEMPLATE_SHA, APP_COMMIT, GITHUB_REPO and
+      // DEPLOYED_AT (scripts/deploy-vars.mjs). The browser compares
+      // TEMPLATE_SHA with the template on GitHub itself; one-click updating
+      // needs a GITHUB_TOKEN secret, set by npm run setup's optional step.
+      if (pathname === '/api/about' && request.method === 'GET') {
+        return json({
+          template: TEMPLATE_REPO,
+          templateSha: env.TEMPLATE_SHA || null,
+          commit: env.APP_COMMIT || null,
+          deployedAt: env.DEPLOYED_AT || null,
+          repo: env.GITHUB_REPO || null,
+          oneClick: Boolean(env.GITHUB_TOKEN && env.GITHUB_REPO),
+        });
+      }
+
+      if (pathname === '/api/update' && request.method === 'POST') {
+        if (!env.GITHUB_TOKEN || !env.GITHUB_REPO) {
+          return json({ error: 'One-click updates are not set up: run npm run setup again and choose them, or run npm run update.' }, 400);
+        }
+        const res = await fetch(`https://api.github.com/repos/${env.GITHUB_REPO}/actions/workflows/update-now.yml/dispatches`, {
+          method: 'POST',
+          headers: {
+            authorization: `Bearer ${env.GITHUB_TOKEN}`,
+            accept: 'application/vnd.github+json',
+            'x-github-api-version': '2022-11-28',
+            'user-agent': 'job-search-agent',
+            'content-type': 'application/json',
+          },
+          body: JSON.stringify({ ref: env.GITHUB_BRANCH || 'main' }),
+        });
+        if (res.status === 204) {
+          return json({ ok: true, runs: `https://github.com/${env.GITHUB_REPO}/actions/workflows/update-now.yml` });
+        }
+        const why = res.status === 404
+          ? 'GitHub has no "Update now" workflow in your repository yet. Run npm run update once on your computer to bring it in.'
+          : res.status === 401 || res.status === 403
+            ? `GitHub refused the token. It needs Actions: read and write on ${env.GITHUB_REPO}; it may also have expired.`
+            : `GitHub answered ${res.status}.`;
+        return json({ error: why }, 502);
       }
 
       if (pathname === '/api/sync' && request.method === 'POST') {

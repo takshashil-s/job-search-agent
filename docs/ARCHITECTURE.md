@@ -455,6 +455,20 @@ change in `scripts/update-lib.mjs`, and applies it:
   every file back if they fail; only then commits, pushes, and redeploys the
   dashboard through the account guard when dashboard files changed.
 
+**About page and one-click updates.** Every dashboard deploy (through
+`wrangler-safe.mjs` or setup) stamps `TEMPLATE_SHA`, `APP_COMMIT`,
+`GITHUB_REPO` and `DEPLOYED_AT` into the Worker as plain variables
+(`scripts/deploy-vars.mjs`). `/about` reads them from `/api/about` and asks
+GitHub's public API, from the browser, for the template's latest commit and
+the commits since `TEMPLATE_SHA`. "Update now" posts to `/api/update`, which
+dispatches `.github/workflows/update-now.yml` with the `GITHUB_TOKEN` Worker
+secret; that workflow runs the updater with `--ci` (and `--workflows` when
+the `UPDATE_TOKEN` secret can change workflow files), stops if the tests
+fail, pushes, and redeploys with the `CLOUDFLARE_API_TOKEN` secret. The page
+polls `/api/about` and reloads when the stamped version changes. All three
+tokens are optional and set by setup's "One-click updates" step; without them
+the page points at `npm run update`.
+
 `.github/workflows/template-update.yml` runs the same planner weekly with
 `--ci` and opens or refreshes a pull request from the `template-update`
 branch. GitHub's token cannot change workflow files, so those are left for

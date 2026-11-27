@@ -1,0 +1,78 @@
+name: Update now
+
+# Started by the dashboard's About page ("Update now"), or by hand. Applies
+# the latest job-search-agent template, keeping this copy's settings, tests
+# it, pushes it, and redeploys the dashboard. Set up by npm run setup's
+# optional "one-click updates" step:
+#   UPDATE_TOKEN          GitHub token for this repo (Contents and Workflows:
+#                         read and write), so workflow files can change too.
+#                         Without it, workflow files are left for npm run update.
+#   CLOUDFLARE_API_TOKEN  lets this run redeploy the dashboard. Without it the
+#                         code updates but the dashboard keeps the old version.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-now
+  cancel-in-progress: false
+
+env:
+  ONNXRUNTIME_NODE_INSTALL: skip
+
+jobs:
+  update:
+    if: github.repository != 'takshashil-s/job-search-agent'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.UPDATE_TOKEN || github.token }}
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - run: npm ci --no-audit --no-fund
+
+      - name: Apply the latest template and test it
+        id: apply
+        env:
+          HAS_UPDATE_TOKEN: ${{ secrets.UPDATE_TOKEN != '' }}
+        run: |
+          flags="--ci"
+          [ "$HAS_UPDATE_TOKEN" = "true" ] && flags="$flags --workflows"
+          node scripts/update.mjs $flags --summary "$RUNNER_TEMP/summary.md"
+
+      # Nothing broken is ever pushed: the dashboard's About page then reports
+      # that the new version never went live, and points here.
+      - name: Stop if the update breaks the tests
+        if: steps.apply.outputs.changed == 'true' && steps.apply.outputs.tests != 'pass'
+        run: |
+          echo "::error::The latest template fails this copy's tests, so nothing was changed. Run npm run update on your computer to see why."
+          exit 1
+
+      - name: Commit and push
+        if: steps.apply.outputs.changed == 'true' && steps.apply.outputs.tests == 'pass'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Update from the job-search-agent template (${{ steps.apply.outputs.short }})"
+          git push -q
+          cat "$RUNNER_TEMP/summary.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Redeploy the dashboard
+        if: steps.apply.outputs.changed == 'true' && steps.apply.outputs.tests == 'pass'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::warning::No CLOUDFLARE_API_TOKEN secret, so the dashboard was not redeployed. Run npm run deploy:dash on your computer."
+            exit 0
+          fi
+          node scripts/wrangler-safe.mjs deploy

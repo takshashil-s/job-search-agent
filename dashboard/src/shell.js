@@ -155,6 +155,7 @@ h1,h2,h3{letter-spacing:-.015em;margin:0}
 .navlink[data-k="tracker"]{--nav:var(--s1-ink)}
 .navlink[data-k="analytics"]{--nav:var(--s3-ink)}
 .navlink[data-k="config"]{--nav:var(--s4-ink)}
+.navlink[data-k="about"]{--nav:var(--s2-ink)}
 .sidefoot .navlink{--nav:var(--muted)}
 .sidefoot{margin-top:auto;padding-top:12px;display:flex;flex-direction:column;gap:3px}
 .credit{font-size:11.5px;line-height:1.4;color:var(--faint);padding:6px 10px 0;text-decoration:none}
@@ -276,10 +277,11 @@ const SECTIONS = [
   ['tracker', '/', 'Tracker', 'list'],
   ['analytics', '/analytics', 'Analytics', 'bars'],
   ['config', '/config', 'Profile', 'user'],
+  ['about', '/about', 'About', 'info'],
 ];
 
 /** The title the top bar wears, so no page carries a second copy of its name. */
-const TITLES = { tracker: 'Job applications', analytics: 'Analytics', config: 'Profile' };
+const TITLES = { tracker: 'Job applications', analytics: 'Analytics', config: 'Profile', about: 'About' };
 
 /**
  * The frame every page wears: the sidebar, and the top bar with the page
@@ -376,6 +378,8 @@ export const ICON_PATHS = {
   city:   'M1 15V6l4-2v2l4-2v3h2V2h2v5h2v8H1zm2-2h2v-2H3v2zm4 0h2v-2H7v2zm4 0h2v-2h-2v2z',
   map:    'M6 1 1 3v12l5-2 4 2 5-2V1l-5 2-4-2zm0 1.8 4 2v8.4l-4-2V2.8z',
   caret:  'M4 6l4 4 4-4z',
+  info:   'M8 0a8 8 0 1 0 0 16A8 8 0 0 0 8 0zm.9 12.2H7.1V6.8h1.8v5.4zM8 5.6a1.1 1.1 0 1 1 0-2.2 1.1 1.1 0 0 1 0 2.2z',
+  refresh:'M13.7 2.3A7.9 7.9 0 0 0 8 0a8 8 0 1 0 7.7 10h-2.1A6 6 0 1 1 8 2c1.7 0 3.1.7 4.2 1.8L9 7h7V0l-2.3 2.3z',
   sort:   'M4 2v9.1L1.9 9 1 10l3.5 3.5L8 10l-.9-1-2.1 2.1V2H4zm6 1.9L12.1 6 13 5 9.5 1.5 6 5l.9 1L9 3.9V13h1V3.9z',
   shield: 'M8 0 6 2.6 2.8 2l-.3 3.2L0 6.8l1.7 2.7L.6 12.5l3.1.8L4.9 16 8 14.5 11.1 16l1.2-2.7 3.1-.8-1.1-3 1.7-2.7-2.5-1.6L13.2 2 10 2.6 8 0zm-.8 10.8L4.4 8l1.1-1.1 1.7 1.7 3.3-3.3L11.6 6l-4.4 4.8z',
 };

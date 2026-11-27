@@ -327,6 +327,47 @@ t.section('/api/answer: the LLM proxy');
 t.is('a question is required',
   (await call('/api/answer', { method: 'POST', body: {}, e: { DASH_TOKEN: TOKEN, DB: fakeD1(), GEMINI_API_KEY: 'k' } })).status, 400);
 
+t.section('About and updates');
+{
+  const page = await worker.fetch(new Request('https://x/about'), env());
+  t.is('the About page is served', page.status, 200);
+  t.ok('and is the About page', (await page.text()).includes('<title>About'));
+  const stamped = env({ TEMPLATE_SHA: 'abc1234def', APP_COMMIT: 'c0ffee', DEPLOYED_AT: '2026-11-27T10:00:00Z', GITHUB_REPO: 'someone/job-search-agent' });
+  const a = await (await call('/api/about', { e: stamped })).json();
+  t.is('reports the template version the deploy stamped', a.templateSha, 'abc1234def');
+  t.is('and the copy\'s repository', a.repo, 'someone/job-search-agent');
+  t.is('and which template it compares against', a.template, 'takshashil-s/job-search-agent');
+  t.is('one-click is off without a GitHub token', a.oneClick, false);
+  t.is('a dashboard deployed before stamping has no version', (await (await call('/api/about')).json()).templateSha, null);
+  t.is('the About data needs the password', (await call('/api/about', { token: 'wrong' })).status, 401);
+
+  const noToken = await call('/api/update', { method: 'POST', e: stamped });
+  t.is('Update now without one-click set up is refused', noToken.status, 400);
+  t.ok('and says how to set it up', /npm run setup/.test((await noToken.json()).error));
+
+  const ready = env({ GITHUB_REPO: 'someone/job-search-agent', GITHUB_TOKEN: 'github_pat_x' });
+  t.is('one-click is on with a token and a repo', (await (await call('/api/about', { e: ready })).json()).oneClick, true);
+  await withFetch(() => new Response(null, { status: 204 }), async (calls) => {
+    const res = await call('/api/update', { method: 'POST', e: ready });
+    const body = await res.json();
+    t.is('Update now starts the workflow', res.status, 200);
+    t.is('on the copy\'s own repository', calls[0].url, 'https://api.github.com/repos/someone/job-search-agent/actions/workflows/update-now.yml/dispatches');
+    t.is('with the token, server-side', calls[0].init.headers.authorization, 'Bearer github_pat_x');
+    t.is('on the main branch', JSON.parse(calls[0].init.body).ref, 'main');
+    t.ok('and links to the runs', body.runs.endsWith('/actions/workflows/update-now.yml'));
+  });
+  await withFetch(() => ({ status: 404 }), async () => {
+    const res = await call('/api/update', { method: 'POST', e: ready });
+    t.is('no workflow yet: a bad gateway', res.status, 502);
+    t.ok('that says to run npm run update once', /npm run update/.test((await res.json()).error));
+  });
+  await withFetch(() => ({ status: 403 }), async () => {
+    t.ok('a refused token says what it needs', /Actions: read and write/.test(
+      (await (await call('/api/update', { method: 'POST', e: ready })).json()).error));
+  });
+  t.is('Update now needs the password', (await call('/api/update', { method: 'POST', token: 'wrong', e: ready })).status, 401);
+}
+
 t.section('GET /api/export');
 {
   const e = env({ rows: { 'FROM track': [{ id: 'a', state: 'applied' }] } });

@@ -281,6 +281,7 @@ That is discover → rank + hydrate → LLM score → email. Or run the stages s
 | `npm run email -- --dry-run` | render to `digest-preview.html` | free |
 | `npm run sync` | push roles up, pull tracking back | free |
 | `npm run push:profile` | upload profile.json to the CI secret | free |
+| Dashboard → About | version, update check, and (with one-click updates set up) "Update now" | free |
 | `npm run update` | bring this copy up to date with the template: keeps the employer lists, boards and Cloudflare settings; tests before committing; redeploys the dashboard | free |
 | `npm run status` | your application pipeline | free |
 | `npm test` | 887 checks across 40 files, ~4s | free |

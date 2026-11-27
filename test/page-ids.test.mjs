@@ -11,7 +11,7 @@
 // headless probe that only looked at console errors.
 import { readFileSync } from 'node:fs';
 
-const PAGES = ['page.js', 'config-page.js', 'analytics-page.js'];
+const PAGES = ['page.js', 'config-page.js', 'analytics-page.js', 'about-page.js'];
 let pass = 0, total = 0;
 const check = (label, ok) => {
   total++;

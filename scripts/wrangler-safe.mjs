@@ -16,6 +16,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
+import { deployVarArgs } from './deploy-vars.mjs';
 
 const DIR = 'dashboard';
 const WRANGLER = ['--yes', 'wrangler@3'];
@@ -64,4 +65,6 @@ if (!whoamiOnly) {
   console.log(`Cloudflare: ${login} -> account ${pinned} (pinned in wrangler.toml)\n`);
 }
 
-process.exit(run(args, false).status ?? 1);
+// A deploy stamps the template version and repo in, for the About page.
+const finalArgs = args[0] === 'deploy' ? [...args, ...deployVarArgs(process.cwd())] : args;
+process.exit(run(finalArgs, false).status ?? 1);
