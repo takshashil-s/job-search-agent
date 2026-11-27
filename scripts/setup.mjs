@@ -317,6 +317,11 @@ function githubSecrets(repo, v, url) {
     const r = run('gh', ['secret', 'set', k, '-R', repo], { input: all[k] });
     if (!r.ok) fail(`Could not save ${k} on GitHub.`, r.out);
   }
+  // Lets the weekly template-update workflow open pull requests (off by
+  // default on new repositories). The default token permission is kept as is.
+  const current = run('gh', ['api', `repos/${repo}/actions/permissions/workflow`, '--jq', '.default_workflow_permissions']).out.trim() || 'read';
+  run('gh', ['api', '-X', 'PUT', `repos/${repo}/actions/permissions/workflow`,
+    '-f', `default_workflow_permissions=${current}`, '-F', 'can_approve_pull_request_reviews=true']);
   if (run('git', ['status', '--porcelain', TOML]).out.trim()) {
     run('git', ['add', TOML]);
     const c = run('git', ['commit', '-m', 'Point the dashboard at my Cloudflare account']);

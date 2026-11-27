@@ -1,0 +1,88 @@
+name: Template updates
+
+# Every Monday, check the job-search-agent template for changes and open (or
+# refresh) a pull request with them, tested. Merging it updates the nightly
+# run; `npm run update` on your computer also redeploys the dashboard and
+# brings in workflow files, which GitHub's token is not allowed to change.
+on:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: template-update
+  cancel-in-progress: false
+
+env:
+  ONNXRUNTIME_NODE_INSTALL: skip
+
+jobs:
+  update:
+    # Nothing to do in the template itself.
+    if: github.repository != 'takshashil-s/job-search-agent'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - run: npm ci --no-audit --no-fund
+
+      - name: Apply the latest template and test it
+        id: apply
+        run: node scripts/update.mjs --ci --summary "$RUNNER_TEMP/summary.md"
+
+      # A failing update is never offered for merging. The run fails instead,
+      # and GitHub emails the repository owner about failed scheduled runs.
+      - name: Stop if the update breaks the tests
+        if: steps.apply.outputs.changed == 'true' && steps.apply.outputs.tests != 'pass'
+        run: |
+          echo "::error::The latest template fails this copy's tests, so no pull request was opened. Run npm run update on your computer to see why (it undoes itself on failure)."
+          exit 1
+
+      - name: Open or refresh the pull request
+        if: steps.apply.outputs.changed == 'true' && steps.apply.outputs.tests == 'pass'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHORT: ${{ steps.apply.outputs.short }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B template-update
+          git add -A
+          git commit -q -m "Update from the job-search-agent template ($SHORT)"
+          git push -q -f origin template-update
+          title="Update from the job-search-agent template ($SHORT)"
+          if [ "$(gh pr list --head template-update --state open --json number --jq length)" != "0" ]; then
+            gh pr edit template-update --title "$title" --body-file "$RUNNER_TEMP/summary.md"
+            echo "Refreshed the open pull request."
+          elif gh pr create --head template-update --base "${{ github.event.repository.default_branch }}" \
+                 --title "$title" --body-file "$RUNNER_TEMP/summary.md"; then
+            echo "Opened a pull request."
+          else
+            # New repositories do not let workflows open pull requests until
+            # Settings -> Actions -> General -> "Allow GitHub Actions to create
+            # and approve pull requests" is ticked. Say so in an issue instead.
+            {
+              echo "A template update is ready on the \`template-update\` branch, but this workflow is not allowed to open pull requests."
+              echo
+              echo "Either run \`npm run update\` on your computer, or tick **Settings → Actions → General → Allow GitHub Actions to create and approve pull requests** and run this workflow again."
+              echo
+              cat "$RUNNER_TEMP/summary.md"
+            } > "$RUNNER_TEMP/issue.md"
+            if [ "$(gh issue list --state open --search 'Update from the job-search-agent template in:title' --json number --jq length)" = "0" ]; then
+              gh issue create --title "$title" --body-file "$RUNNER_TEMP/issue.md"
+            else
+              echo "An issue about this is already open."
+            fi
+          fi

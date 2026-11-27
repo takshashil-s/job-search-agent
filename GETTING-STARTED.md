@@ -200,6 +200,30 @@ nightly run after a change takes a few extra minutes.
 To change a key or the email address, run `npm run setup` again. Press Enter
 to keep each answer you don't want to change.
 
+## Getting updates
+
+When the template gets new features or fixes, bring them into your copy. In
+your project folder:
+
+```bash
+npm run update
+```
+
+It downloads the latest template, keeps your employer lists, discovered job
+boards and Cloudflare settings, and runs the tests. Only if they pass does it
+commit, push and redeploy your dashboard. If a test fails, it undoes
+everything and your copy stays exactly as it was. Commit (or `git stash`)
+any changes of your own first; it will not run over them. Changes you made to
+the agent's own code are replaced, though they stay in your repository's
+history.
+
+**You don't have to remember.** Every Monday the *Template updates* workflow
+checks for you. When there is something new, it opens a pull request in your
+repository, already tested: press **Merge** on GitHub and the nightly search
+uses it from that night. Then run `npm run update` on your computer to
+redeploy your dashboard and pick up any changes to the workflow files, which
+GitHub does not let the automatic pull request include.
+
 ## Optional: fill application forms faster
 
 The extension for [Google Chrome](https://www.google.com/chrome/) types your
@@ -223,6 +247,9 @@ paste your dashboard address and password and press **Save and test**.
 |---|---|
 | `'gh'`, `'git'` or `'npm'` is not recognized | Close the terminal and open a new one. If it still fails, install that tool again (step 1). |
 | PowerShell: "running scripts is disabled on this system" | Run `npm.cmd run setup` instead, or once: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`. |
+| `npm run update` says you have changes that are not committed | Commit them, or set them aside with `git stash`, then run it again. |
+| The *Template updates* workflow opened an issue saying it is not allowed to open pull requests | Open `https://github.com/<you>/job-search-agent/settings/actions`, tick **Allow GitHub Actions to create and approve pull requests**, and save. Or just run `npm run update`. |
+| The *Template updates* workflow failed | The latest template breaks a test in your copy, so nothing was offered. Run `npm run update` to see which test; it undoes itself. |
 | `npm error enoent` … `package.json` | You are not in the project folder. Run `cd job-search-agent` first. |
 | `gh repo create` made the repository but the folder is empty | GitHub was still copying it. Wait ten seconds, delete the empty folder, then run `gh repo clone <your-username>/job-search-agent`. |
 | Google says app passwords are "not available for your account" | 2-Step Verification isn't fully on. Finish it at <https://myaccount.google.com/signinoptions/two-step-verification> (add a phone number if you only use a passkey). |

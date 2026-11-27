@@ -439,6 +439,29 @@ concrete gaps, and a cover-letter opening. The sponsorship reading is the
 clearest justification: regex scored two postings as *offering* sponsorship
 when both explicitly denied it.
 
+## Updates from the template
+
+Copies made with "Use this template" share no history with it, so GitHub's
+fork syncing does not apply. `scripts/update.mjs` (`npm run update`) fetches
+the template's latest commit with plain git (shallow, public), plans the
+change in `scripts/update-lib.mjs`, and applies it:
+
+- **Kept:** `companies.json`, `companies.generated.json`, `enterprise-seed.json`.
+- **Merged:** `dashboard/wrangler.toml` (the template's file with this copy's
+  name, account, database name and id) and `package.json` (this copy's name).
+- **Removed:** only files the template shipped at the last update and has
+  since deleted; `.template-version` records that list and the commit.
+- **Safety:** refuses to run with uncommitted changes; runs the tests and puts
+  every file back if they fail; only then commits, pushes, and redeploys the
+  dashboard through the account guard when dashboard files changed.
+
+`.github/workflows/template-update.yml` runs the same planner weekly with
+`--ci` and opens or refreshes a pull request from the `template-update`
+branch. GitHub's token cannot change workflow files, so those are left for
+`npm run update` and listed in the pull request. A failing update opens no
+pull request; the run fails instead. Setup ticks "Allow GitHub Actions to
+create and approve pull requests"; if it is off, the workflow opens an issue.
+
 ## Account safety
 
 **No site that forbids automation is ever contacted.** 24 hosts are hard-blocked

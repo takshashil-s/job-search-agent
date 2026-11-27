@@ -15,6 +15,7 @@
   },
   "scripts": {
     "setup": "node scripts/setup.mjs",
+    "update": "node scripts/update.mjs",
     "discover": "node src/discover.js",
     "rank": "node src/rank.js",
     "digest": "node src/digest.js",
