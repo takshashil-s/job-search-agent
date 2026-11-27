@@ -80,8 +80,11 @@ npm run daily                  # discover -> rank -> score -> digest
 ## Cost
 
 Free end to end — no payment method anywhere. The only metered resource is
-GitHub Actions minutes (~278 of 2,000/month on a private repo). See
-[docs/RUNBOOK.md](docs/RUNBOOK.md) for the full breakdown.
+GitHub Actions minutes: a private repository gets 2,000 a month. A large copy
+(166 employers, about 28,000 postings) measured about 930 a month; a copy
+following a few dozen employers uses far less. See
+[docs/RUNBOOK.md](docs/RUNBOOK.md) for the full breakdown and where to check
+your usage.
 
 ## Known limits
 

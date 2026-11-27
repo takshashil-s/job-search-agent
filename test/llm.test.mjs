@@ -6,7 +6,7 @@
  * first 429 burned six calls on a stale Groq model id when Gemini only needed
  * a few seconds. Every test sets perMinute high so the pacer does not sleep.
  */
-import { makeClient, NoProviderError, RateLimited, GEMINI_MODEL, GROQ_MODEL }
+import { makeClient, NoProviderError, RateLimited, GEMINI_MODEL, GROQ_MODEL, BENCH_MS }
   from '../src/lib/llm.js';
 import { suite, withFetch } from './helpers.mjs';
 
@@ -161,6 +161,54 @@ t.section('the blocklist covers this module too');
   t.is('both provider calls assert the host',
     (src.match(/assertAllowed\(/g) || []).length, 2);
 }
+
+t.section('a busy provider is benched, not retried for every role');
+// The real run this guards: Gemini's daily quota ran out at role 2, and each
+// of the next 23 roles sat through three 60-second Gemini retries before Groq
+// answered. 78 minutes of Actions time for 25 roles.
+keys('g-key', 'q-key');
+{
+  let clock = 1_000_000;
+  const c = makeClient({ perMinute: 60000, now: () => clock });
+  await withFetch((u) => (isGemini(u) ? { status: 429 } : groqOk()), async (calls) => {
+    await c.ask('role 1', SCHEMA);
+    t.is('the first role still tries the primary three times', calls.filter((x) => isGemini(x.url)).length, 3);
+    calls.length = 0;
+    const r = await c.ask('role 2', SCHEMA);
+    t.is('the next role goes straight to the fallback', calls.filter((x) => isGemini(x.url)).length, 0);
+    t.is('which answers', r.provider, 'groq');
+    calls.length = 0;
+    clock += BENCH_MS + 1;
+    await c.ask('role 3', SCHEMA);
+    t.is('after the bench time the primary is tried again', calls.filter((x) => isGemini(x.url)).length, 3);
+  });
+}
+{
+  const c = makeClient({ perMinute: 60000 });
+  await withFetch(() => ({ status: 429 }), async (calls) => {
+    await t.throws('both busy: the role fails', () => c.ask('role 1', SCHEMA), /429/);
+    t.is('after three tries each', calls.length, 6);
+    calls.length = 0;
+    await t.throws('and the next role stops at once', () => c.ask('role 2', SCHEMA), /every configured AI service is busy/);
+    t.is('without a single request', calls.length, 0);
+  });
+}
+keys('g-key', null);
+{
+  const c = makeClient({ perMinute: 60000 });
+  await withFetch(() => ({ status: 429 }), async (calls) => {
+    await t.throws('only Gemini configured and busy', () => c.ask('role 1', SCHEMA), /429/);
+    calls.length = 0;
+    await t.throws('the next role stops at once too', () => c.ask('role 2', SCHEMA), /every configured/);
+    t.is('making no request', calls.length, 0);
+  });
+}
+keys('g-key', 'q-key');
+await withFetch((u) => (isGemini(u) ? { status: 503, text: 'This model is currently experiencing high demand' } : groqOk()),
+  async () => {
+    const r = await fast().ask('p', SCHEMA);
+    t.is('a Gemini 503 (high demand) falls back instead of failing the role', r.provider, 'groq');
+  });
 
 t.section('error types are distinguishable');
 t.ok('RateLimited is an Error', new RateLimited('x') instanceof Error);

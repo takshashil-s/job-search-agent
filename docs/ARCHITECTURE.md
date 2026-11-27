@@ -235,9 +235,16 @@ Cost control is the whole design:
 
 - the embedding filter cuts ~13,000 postings to ~25
 - verdicts are cached per role and written to **every** listing of that role
-- requests are paced adaptively — each 429 doubles the interval, five clean
-  calls narrow it again
+- requests are paced adaptively, per provider — each 429 or 503 doubles that
+  provider's interval, five clean calls narrow it again
+- a provider that fails all three tries on one role is **benched for 15
+  minutes**, so later roles go straight to the other; when both are benched
+  the run stops scoring and the rest wait for a later night
 - `--dry-run` shows what would be sent and spends nothing
+
+> One pacer for both providers, and no bench, cost 78 minutes of Actions time
+> for 25 roles: Gemini's daily quota ran out at role 2, and every later role
+> sat through three 60-second Gemini retries before Groq answered.
 
 > A role listed in five countries is five rows but one job. Filtering
 > `llm_fit IS NULL` in `WHERE` (before `GROUP BY`) made each run re-group the

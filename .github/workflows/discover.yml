@@ -8,8 +8,8 @@ on:
     # Two deliberate choices. The odd minute avoids the top of the hour, which
     # is the most contended slot on shared runners -- the original '0 2' was
     # dropped outright on its first night. The second cron is a backstop, not
-    # a second digest: the run is incremental, so if the first fired there is
-    # nothing new and email.js sends nothing.
+    # a second digest: if the first run succeeded, the gate job below ends the
+    # backstop within seconds, so it costs about a minute of Actions time.
     #
     # GitHub also disables scheduled workflows after 60 days of repository
     # inactivity; the weekly discovery commit resets that timer.
@@ -35,10 +35,46 @@ env:
   ONNXRUNTIME_NODE_INSTALL: skip
 
 jobs:
+  # The second cron is a backstop for a first run GitHub dropped. When the
+  # first one succeeded, the backstop used to repeat all of discovery (16
+  # minutes on a large copy) only to find nothing new. A scheduled run now
+  # stops here if another run succeeded in the last 12 hours: the two crons
+  # are hours apart, the nights 24. Runs started by hand always go ahead,
+  # and so does every run if GitHub cannot be asked.
+  gate:
+    if: github.repository != 'takshashil-s/job-search-agent'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      run: ${{ steps.check.outputs.run }}
+    steps:
+      - name: Skip if tonight's run already succeeded
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          if [ "$EVENT" != "schedule" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          since=$(date -u -d '12 hours ago' +%Y-%m-%dT%H:%M:%SZ)
+          done=$(gh api -X GET "repos/$REPO/actions/workflows/discover.yml/runs" \
+            -f status=success -f created=">=$since" \
+            --jq "[.workflow_runs[] | select(.id != $RUN_ID)] | length" 2>/dev/null || echo 0)
+          if [ "${done:-0}" -gt 0 ]; then
+            echo "A run already succeeded since $since; this backstop has nothing to do."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
   discover:
+    needs: gate
     # The template has no candidate, and on a public repository the digest
     # and step summaries would be readable by anyone.
-    if: github.repository != 'takshashil-s/job-search-agent'
+    if: github.repository != 'takshashil-s/job-search-agent' && needs.gate.outputs.run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 120
 

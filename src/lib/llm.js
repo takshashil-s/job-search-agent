@@ -89,7 +89,9 @@ async function callGemini(prompt, schema, { model = GEMINI_MODEL, thinking = 'lo
     signal: AbortSignal.timeout(90000),
   });
 
-  if (res.status === 429) throw new RateLimited('gemini 429');
+  // 503 is Gemini saying "this model is experiencing high demand": capacity,
+  // like a 429, not a fault in the request. It used to fail the role outright.
+  if (res.status === 429 || res.status === 503) throw new RateLimited(`gemini ${res.status}`);
   if (!res.ok) throw new Error(`gemini ${res.status}: ${(await res.text()).slice(0, 200)}`);
 
   const d = await res.json();
@@ -117,7 +119,7 @@ async function callGroq(prompt, schema, { model = GROQ_MODEL } = {}) {
     signal: AbortSignal.timeout(90000),
   });
 
-  if (res.status === 429) throw new RateLimited('groq 429');
+  if (res.status === 429 || res.status === 503) throw new RateLimited(`groq ${res.status}`);
   if (!res.ok) throw new Error(`groq ${res.status}: ${(await res.text()).slice(0, 200)}`);
 
   const d = await res.json();
@@ -126,13 +128,24 @@ async function callGroq(prompt, schema, { model = GROQ_MODEL } = {}) {
   return { json: JSON.parse(text), usage: d.usage, provider: 'groq', model };
 }
 
+/** How long a provider that used up its retries on rate limits is skipped. */
+export const BENCH_MS = 15 * 60000;
+
 /**
  * Ask for one JSON object. Tries Gemini, falls back to Groq on rate limit or
- * missing credentials. Throws NoProviderError only when neither is configured.
+ * missing credentials. Throws NoProviderError only when neither is configured,
+ * and RateLimited when every configured provider is busy.
+ *
+ * Each provider has its own pacer, and one that fails all its retries on rate
+ * limits is benched for BENCH_MS. Before both, a single exhausted Gemini daily
+ * quota made every later role wait out three 60-second Gemini retries before
+ * Groq answered: 25 roles took 78 minutes of Actions time instead of five.
  */
-export function makeClient({ perMinute = 10 } = {}) {
-  const pacer = new Pacer(perMinute);
+export function makeClient({ perMinute = 10, benchMs = BENCH_MS, now = Date.now } = {}) {
   const order = [callGemini, callGroq];
+  const pacers = new Map(order.map((fn) => [fn, new Pacer(perMinute)]));
+  const benchedUntil = new Map();
+  const missing = new Set();
   let totalTokens = 0;
   let calls = 0;
 
@@ -140,8 +153,15 @@ export function makeClient({ perMinute = 10 } = {}) {
     get stats() { return { calls, totalTokens }; },
 
     async ask(prompt, schema, opts = {}) {
+      const live = order.filter((fn) => !missing.has(fn));
+      const ready = live.filter((fn) => !((benchedUntil.get(fn) ?? 0) > now()));
+      if (live.length && !ready.length) {
+        throw new RateLimited('every configured AI service is busy or out of its free quota');
+      }
       let lastErr;
-      for (const fn of order) {
+      for (const fn of ready.length ? ready : order) {
+        const pacer = pacers.get(fn);
+        let limited = 0;
         // Retry the SAME provider on 429 before switching. Falling straight to
         // the fallback on the first rate limit wasted six calls on a stale
         // Groq model id when Gemini only needed a few seconds.
@@ -154,12 +174,16 @@ export function makeClient({ perMinute = 10 } = {}) {
             pacer.reward();
             return r;
           } catch (err) {
-            lastErr = err;
-            if (err instanceof NoProviderError) break;        // try the other provider
-            if (err instanceof RateLimited) { pacer.penalise(); continue; }
+            // A missing fallback key must not hide why the primary failed: a
+            // busy Gemini used to end as "GROQ_API_KEY not set", which stopped
+            // the whole run with the wrong advice.
+            if (!(err instanceof NoProviderError) || !lastErr) lastErr = err;
+            if (err instanceof NoProviderError) { missing.add(fn); break; } // try the other provider
+            if (err instanceof RateLimited) { pacer.penalise(); limited++; continue; }
             throw err;                                        // real error: surface it
           }
         }
+        if (limited === 3) benchedUntil.set(fn, now() + benchMs);
       }
       throw lastErr ?? new NoProviderError('no LLM provider configured');
     },

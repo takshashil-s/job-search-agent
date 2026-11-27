@@ -608,25 +608,41 @@ Discovery, ranking, dedup, matching and the digest cost nothing at all.
 | Gemini API | a few hundred K tokens/day | ~150k total, ever |
 | Groq API | 1,000 req/day, 200k tokens/day | fallback only |
 | GitHub private repo | unlimited | 1 |
-| **GitHub Actions** | **2,000 min/month (private repo)** | **~278 min projected** |
+| **GitHub Actions** | **2,000 min/month (private repo)** | **~930 min on a large copy; far less on a typical one** |
 | Cloudflare Workers | 100,000 req/day | a few dozen |
 | Cloudflare D1 | 5 GB, 5M reads/day | 150 rows |
 | Gmail SMTP | ~500 recipients/day | 1/day |
 
 ### The only line worth watching
 
-Actions minutes, because the repo is private. Measured from real runs:
+Actions minutes, because the repo is private. Measured on a large copy (166
+employer boards, about 28,000 postings, November 2026):
 
 ```
-nightly  9.2 min avg  × 30  =  276 min
-weekly   0.7 min avg  ×  4  =    3 min
-                    total  ≈  278 of 2,000   (14%)
+nightly run   28 min   × 30  =  840 min   (discover 14, rank 2, score 11)
+backstop       1 min   × 30  =   30 min   (the gate ends it)
+nightly gate   1 min   × 30  =   30 min   (a few seconds, billed as a minute)
+weekly         7 min   ×  4  =   28 min
+                         total  ≈  930 of 2,000   (47%)
 ```
 
-That 9.2-minute average includes a 14.3-minute first run that embedded 13,000
-postings cold. The steady-state run is **4.1 minutes**, projecting to ~126
-min/month. The risk is an Actions **cache eviction**, which forces a full
-re-embed — but even three bad months stay well inside the cap.
+Discovery grows with the number of employers, so a copy following a few dozen
+uses a fraction of this. Scoring is about 5 minutes when Gemini answers at
+once, and about 11 when it is out of quota and Groq does the work.
+
+Before November 2026 the same copy used about 4,000 minutes a month: a busy
+Gemini made every role wait out three slow retries (78 minutes of scoring),
+and the backstop repeated discovery every night. Both are fixed.
+
+The risk is an Actions **cache eviction**, or switching the embedding model,
+which forces a full re-embed: the first night after it can take most of the
+two-hour limit on a large copy. The embeddings are saved even when a run
+times out, so the next night carries on.
+
+**Check your usage** at <https://github.com/settings/billing> (Actions
+minutes). If a month's minutes run out, GitHub pauses the runs until the next
+month; nothing is charged unless you add a payment method and raise the
+spending limit.
 
 Making the repo public would give unlimited Actions minutes. Don't:
 `companies.generated.json` names every employer you are targeting.
@@ -648,8 +664,11 @@ The free tiers cap **tokens per day**, not just requests.
 - Always `--dry-run` first when changing `--top`.
 - Roughly **2,500–3,500 tokens per role**, so 25 roles ≈ 70–90k tokens.
 
-If you hit 429s, lower `--rpm`. Pacing adapts on its own, but starting lower
-avoids the stumble.
+If you hit 429s, lower `--rpm`. Pacing adapts on its own, per provider, but
+starting lower avoids the stumble. A provider that fails three tries in a row
+is skipped for 15 minutes; when both are, scoring stops and the remaining roles
+are scored first on a later night. The log marks roles Groq answered with
+`[groq]`.
 
 ---
 
@@ -685,10 +704,12 @@ best-effort: delayed under load, and sometimes dropped entirely. The original
 `0 2` was dropped outright on its first night. The top of the hour is the most
 contended minute on shared runners, so both schedules sit on odd offsets.
 
-The 03:37 backstop covers a dropped primary. It does **not** produce a second
-email: the cutoff is the later of the `--new-since` window and the last
-successful send, so a backstop that follows a successful run finds nothing new
-and sends nothing.
+The 03:37 backstop covers a dropped primary. A small **gate** job runs first:
+if another run succeeded in the last 12 hours, the backstop ends there, in
+seconds, rather than repeating discovery. It never names a cron, so shifting
+both schedules keeps it working, and runs started by hand always go ahead. It
+would not send a second email anyway: the cutoff is the later of the
+`--new-since` window and the last successful send.
 
 **Silence is not always failure.** No email means no new roles. The reliable
 check is the Actions tab:

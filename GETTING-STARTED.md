@@ -137,6 +137,7 @@ the end.
 | About: your version and updates | `https://job-search-agent.<name>.workers.dev/about` |
 | Your repository | `https://github.com/<you>/job-search-agent` |
 | Run history: nightly and weekly runs, and their logs | `https://github.com/<you>/job-search-agent/actions` |
+| GitHub Actions minutes used this month (2,000 free on a private repository) | <https://github.com/settings/billing> |
 | GitHub secrets (keys used by the nightly run) | `https://github.com/<you>/job-search-agent/settings/secrets/actions` |
 | Cloudflare dashboard: your dashboard's code, database, logs and workers.dev name | <https://dash.cloudflare.com>, then **Workers & Pages** → **job-search-agent** |
 | Cloudflare database | <https://dash.cloudflare.com>, then **D1** (under **Storage & Databases**) → **job-search-agent** |
@@ -284,6 +285,7 @@ paste your dashboard address and password and press **Save and test**.
 | Email arrives but few or no roles have a fit score | Gemini's free tier was busy during scoring. Run `npm run setup` again and add a Groq key. Unscored roles are scored on a later night either way. |
 | Nightly log shows `groq 404: model does not exist` | Groq retired the model. Pick a current one at <https://console.groq.com/docs/models>, add it as a secret named `GROQ_MODEL` at `https://github.com/<you>/job-search-agent/settings/secrets/actions`, and add a matching `GROQ_MODEL: ${{ secrets.GROQ_MODEL }}` line under the scoring step in `.github/workflows/discover.yml`. |
 | A nightly run fails at **Email digest** with "Username and Password not accepted" | Gmail refused the app password. Usually it was made while signed in to a different Google account than the sending address, or 2-Step Verification was turned off afterwards, which cancels app passwords. Run `npm run setup` again: it tests the saved password with Gmail, asks for a new one if it fails, updates GitHub, and starts a new nightly run. |
+| Runs stopped, and the Actions tab mentions minutes or a spending limit | The month's 2,000 free Actions minutes are used up, so GitHub paused the runs; nothing is charged. They start again next month. Check usage at <https://github.com/settings/billing>. If it happens every month, remove employers you no longer care about from your profile. |
 | No email arrives | No email usually means nothing new. Open `https://github.com/<you>/job-search-agent/actions` to see whether the nightly run succeeded; open a failed step to read the error. Also check Gmail's spam folder. |
 | The dashboard shows an error, or the profile page won't load | Open <https://dash.cloudflare.com> → **Workers & Pages** → **job-search-agent** → **Logs** to see the error. Running `npm run setup` again redeploys it. |
 | The shortlist looks off-target | Fix the titles, places and exclusions on your profile page (`/config`). These, plus your resume, drive the ranking. |
