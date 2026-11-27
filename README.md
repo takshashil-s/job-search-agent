@@ -93,6 +93,20 @@ GitHub Actions minutes (~278 of 2,000/month on a private repo). See
 - **Enterprise listings are noisy** — lots of Sales, Legal and Director roles.
   `exclude.titles` matters much more at this scale.
 
+## Help and contact
+
+| For | Go to | Who sees it |
+|---|---|---|
+| Questions and setup help | [Q&A](https://github.com/takshashil-s/job-search-agent/discussions/categories/q-a) | Everyone |
+| Ideas | [Ideas](https://github.com/takshashil-s/job-search-agent/discussions/categories/ideas) | Everyone |
+| Bugs and feature requests | [Issues](https://github.com/takshashil-s/job-search-agent/issues/new/choose) | Everyone |
+| Security problems | [Report a vulnerability](https://github.com/takshashil-s/job-search-agent/security/advisories/new) ([SECURITY.md](SECURITY.md)) | Only the maintainer |
+
+Search Q&A and Issues first: your question may already be answered. Everything
+except security reports is public, so never post keys, tokens, app passwords,
+your `.env` file, your dashboard password, your resume or your profile.
+Replace them with `xxx`.
+
 ## Licence and credit
 
 Created by **Takshashil Shambharkar**. Licensed under the

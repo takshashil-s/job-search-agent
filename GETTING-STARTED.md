@@ -145,6 +145,7 @@ the end.
 | Gmail app passwords | <https://myaccount.google.com/apppasswords> |
 | Google 2-Step Verification | <https://myaccount.google.com/signinoptions/two-step-verification> |
 | The template (updates and issues) | <https://github.com/takshashil-s/job-search-agent> |
+| Questions and help | <https://github.com/takshashil-s/job-search-agent/discussions/categories/q-a> |
 
 Forgot your workers.dev name? It's shown on the Cloudflare dashboard under
 **Workers & Pages**, and saved as `DASH_URL` in your project's `.env` file.
@@ -289,6 +290,10 @@ paste your dashboard address and password and press **Save and test**.
 
 Setting it up by hand instead, step by step: see "Deploy it once" in
 [docs/RUNBOOK.md](docs/RUNBOOK.md).
+
+**Still stuck?** Ask in [Q&A](https://github.com/takshashil-s/job-search-agent/discussions/categories/q-a). Say which
+step failed and paste the error message, with any keys replaced by `xxx`.
+Found a bug? [Open an issue](https://github.com/takshashil-s/job-search-agent/issues/new/choose).
 
 ## How the AI is used
 
