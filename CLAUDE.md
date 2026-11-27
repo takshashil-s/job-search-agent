@@ -87,7 +87,7 @@ By hand:
 | Nightly CI | 01:37 UTC, backstop 03:37 |
 | Weekly CI | Sat 20:23 UTC — company discovery |
 | Dashboard | Cloudflare Worker `job-search-agent` + D1 `job-search-agent`; pages Tracker, Analytics, Profile, About |
-| Updates | `npm run update`, weekly `template-update.yml` pull request, About → Update now (`update-now.yml`) |
+| Updates | `npm run update`, weekly `template-update.yml` pull request, About → Update now (`update-now.yml`); all install the newest `vX.Y.Z` release, published by `release.yml` (Actions → Release) |
 | Form prefill | Chrome extension, `extension/` — no CLI |
 
 ## Setting up on a new machine
@@ -382,6 +382,14 @@ detail.
 | Updates | `scripts/update.mjs`, `update-lib.mjs`, `template-update.yml` | Keeps `companies*.json`, `enterprise-seed.json`; merges `wrangler.toml` and `package.json`; removes only files the template deleted (`.template-version`). Tests or nothing. The weekly PR cannot touch workflow files (GITHUB_TOKEN). |
 | About page and one-click updates | `dashboard/src/about-page.js`, `/api/about`, `/api/update`, `update-now.yml`, `scripts/deploy-vars.mjs` | Deploys stamp TEMPLATE_SHA, APP_COMMIT, GITHUB_REPO, DEPLOYED_AT. The browser checks GitHub itself. Update now dispatches `update-now.yml` with the `GITHUB_TOKEN` Worker secret; it pushes with `UPDATE_TOKEN` and redeploys with `CLOUDFLARE_API_TOKEN`. All optional (setup step 7). |
 | Licence and credit | `LICENSE`, `NOTICE` | Apache 2.0; credit in the README, sidebar and email footer. |
+
+**Copies install releases, not main.** `update.mjs` takes the highest
+`vX.Y.Z` tag from `git ls-remote` (compared by number, so v1.10 beats v1.9;
+pre-release tags never match) and falls back to `main` only before the first
+release. A merge to the template's `main` therefore ships nothing, and a bad
+commit there cannot reach every copy's auto-deploy until someone releases it.
+Release with Actions → Release; the version is recorded in
+`.template-version` and stamped as `TEMPLATE_VERSION`.
 
 ## Known gaps
 

@@ -335,7 +335,7 @@ export default {
       }
 
       // ---- about and updates ----------------------------------------
-      // The deploy stamps TEMPLATE_SHA, APP_COMMIT, GITHUB_REPO and
+      // The deploy stamps TEMPLATE_SHA, TEMPLATE_VERSION, APP_COMMIT, GITHUB_REPO and
       // DEPLOYED_AT (scripts/deploy-vars.mjs). The browser compares
       // TEMPLATE_SHA with the template on GitHub itself; one-click updating
       // needs a GITHUB_TOKEN secret, set by npm run setup's optional step.
@@ -343,6 +343,7 @@ export default {
         return json({
           template: TEMPLATE_REPO,
           templateSha: env.TEMPLATE_SHA || null,
+          templateVersion: env.TEMPLATE_VERSION || null,
           commit: env.APP_COMMIT || null,
           deployedAt: env.DEPLOYED_AT || null,
           repo: env.GITHUB_REPO || null,
