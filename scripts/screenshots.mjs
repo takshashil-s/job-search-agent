@@ -14,6 +14,7 @@ import { execFileSync } from 'node:child_process';
 import { chromium } from 'playwright-core';
 import { PAGE } from '../dashboard/src/page.js';
 import { CONFIG_PAGE } from '../dashboard/src/config-page.js';
+import { ABOUT_PAGE } from '../dashboard/src/about-page.js';
 import { normaliseParsed, mergeParsed } from '../src/lib/profile-parse.js';
 import { open } from '../src/db.js';
 
@@ -21,8 +22,8 @@ const OUT = 'docs/images';
 mkdirSync(OUT, { recursive: true });
 
 // ---- a made-up candidate -------------------------------------------------
-const RESUME = `Takshashil Shambharkar
-takshashil@example.com | +1 555 010 0000 | Bengaluru, India
+const RESUME = `Taksh S
+taksh@example.com | +1 555 010 0000 | Bengaluru, India
 
 Senior Product Analyst, Contoso (2021-present)
 - Lead analytics for the payments product; manage three analysts.
@@ -37,7 +38,7 @@ const EXPECTATIONS = `Lead Product Analyst or Analytics Manager roles. Berlin, A
 
 const parsed = normaliseParsed({
   resume_text: RESUME,
-  identity: { name: 'Takshashil Shambharkar', email: 'takshashil@example.com', phone: '+1 555 010 0000',
+  identity: { name: 'Taksh S', email: 'taksh@example.com', phone: '+1 555 010 0000',
     location: 'Bengaluru, India', linkedin: 'https://www.linkedin.com/in/example', github: '', portfolio: '' },
   candidate: {
     summary: 'Product analyst with eight years in payments and SaaS analytics, leading a small team and an experimentation programme.',
@@ -93,12 +94,12 @@ Run it again at any point: it keeps everything already done.
   ✓ Node 22.13.1, Git and the GitHub CLI are ready
 
 ━━ Step 2 of 9: GitHub ━━
-  Signed in to GitHub as "takshashil-s". Is this YOUR account? (Y/n): »y
-  ✓ Your repository: https://github.com/takshashil-s/job-search-agent
-  ✓ Already up to date with takshashil-s/job-search-agent (c97e389).
+  Signed in to GitHub as "taksh-s". Is this YOUR account? (Y/n): »y
+  ✓ Your repository: https://github.com/taksh-s/job-search-agent
+  ✓ Already up to date with takshashil-s/job-search-agent (v1.0.5).
 
 ━━ Step 3 of 9: Cloudflare ━━
-  Signed in to Cloudflare as "takshashil@example.com". Is this YOUR account? (Y/n): »y
+  Signed in to Cloudflare as "taksh@example.com". Is this YOUR account? (Y/n): »y
   ✓ Signed in, and the dashboard is pinned to your account
   Creating your database...
   ✓ Database ready
@@ -121,7 +122,7 @@ Run it again at any point: it keeps everything already done.
 ━━ Step 5 of 9: Your dashboard ━━
   Deploying...
   Waiting for the address to come online (new ones take a few minutes)....
-  ✓ Dashboard: https://job-search-agent.takshashil-s.workers.dev
+  ✓ Dashboard: https://job-search-agent.taksh-s.workers.dev
 
 ━━ Step 6 of 9: GitHub secrets ━━
   ✓ Secrets saved, and your dashboard settings pushed
@@ -188,17 +189,26 @@ const apiRoles = ROLES.map(([co, ti, loc, fit, verdict, level, spon, ind, sal, g
   synced_at: hoursAgo(1), state: i === 1 ? 'applied' : null, note: null, tracked_at: i === 1 ? hoursAgo(2) : null,
 }));
 let saved = null;
+// The About page: this copy is on v1.0.4 and a newer release is out. GitHub's
+// answers are stubbed below, so the picture never depends on the live API.
+const ABOUT = { template: 'takshashil-s/job-search-agent', templateVersion: 'v1.0.4', templateSha: 'b6c7b28a0c1d2e3f40516273849a5b6c7d8e9f01',
+  commit: '4e1d9c07b2a3f4e5d6c7b8a9f0e1d2c3b4a59687', deployedAt: hoursAgo(26), repo: 'taksh-s/job-search-agent', oneClick: true };
+const release = (tag, h) => ({ tag_name: tag, name: tag, draft: false, prerelease: false, published_at: hoursAgo(h),
+  html_url: `https://github.com/takshashil-s/job-search-agent/releases/tag/${tag}` });
+const GITHUB = { '/releases/latest': release('v1.0.5', 3), '/releases': [release('v1.0.5', 3), release('v1.0.4', 20)],
+  compare: { ahead_by: 3 } };
 const server = createServer((req, res) => {
   const path = req.url.split('?')[0];
   const send = (body) => { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify(body)); };
   if (path === '/api/roles') return send({ roles: apiRoles });
-  if (path === '/api/profile') return send({ values: { name: 'Takshashil Shambharkar' } });
+  if (path === '/api/profile') return send({ values: { name: 'Taksh S' } });
   if (path === '/api/config') return send({ profile: saved, updatedAt: saved ? hoursAgo(0) : null });
   if (path === '/api/parse') { saved = profile; return send({ ok: true, saved: true, profile, provider: 'gemini', updatedAt: hoursAgo(0) }); }
+  if (path === '/api/about') return send(ABOUT);
   if (path === '/email') { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); return res.end(emailHtml); }
   if (path.startsWith('/api/')) return send({ ok: true });
   res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
-  res.end(path === '/config' ? CONFIG_PAGE : PAGE);
+  res.end(path === '/config' ? CONFIG_PAGE : path === '/about' ? ABOUT_PAGE : PAGE);
 });
 await new Promise((r) => server.listen(0, r));
 const base = `http://127.0.0.1:${server.address().port}`;
@@ -218,12 +228,26 @@ const shot = async (page, name) => { await page.screenshot({ path: `${OUT}/${nam
   const page = await newPage(1280, 1180);
   await page.goto(`${base}/config`, { waitUntil: 'networkidle' });
   await page.fill('#f_expectations', EXPECTATIONS);
-  const resume = join(tmp, 'takshashil-shambharkar-resume.txt');
+  const resume = join(tmp, 'taksh-s-resume.txt');
   writeFileSync(resume, RESUME);
   await page.setInputFiles('#f_file', resume);
   await page.waitForSelector('#parse_out:not([hidden])');
   await page.waitForTimeout(5500); // let the toast fade
   await shot(page, 'profile-page');
+}
+// About page, after pressing "Check for updates".
+{
+  const page = await newPage(1280, 760);
+  await page.route('https://api.github.com/**', (route) => {
+    const p = new URL(route.request().url()).pathname.replace('/repos/takshashil-s/job-search-agent', '');
+    const body = p.startsWith('/compare/') ? GITHUB.compare : GITHUB[p];
+    return route.fulfill({ status: body ? 200 : 404, contentType: 'application/json', body: JSON.stringify(body ?? {}) });
+  });
+  await page.goto(`${base}/about`, { waitUntil: 'networkidle' });
+  await page.click('#check');
+  await page.waitForSelector('#update');
+  await page.waitForTimeout(400);
+  await shot(page, 'about-page');
 }
 // Tracker dashboard.
 {

@@ -306,6 +306,24 @@ const both = () => ({ ...env(), GROQ_API_KEY: 'g' });
     t.ok('and the message says to wait a minute', /Wait a minute/.test(d.error));
   });
 }
+{
+  const e = env();
+  const notJson = { body: { candidates: [{ content: { parts: [{ text: 'not json at all' }] } }] } };
+  const logged = console.error; console.error = () => {};
+  try {
+    await withFetch(() => notJson, async () => {
+      const res = await call({ resume_text: 'r' }, e);
+      const d = await res.json();
+      t.is('an unreadable AI answer is a 502', res.status, 502);
+      t.ok('with a plain message, not the internal error', /could not read the resume/.test(d.error)
+        && !/JSON|Unexpected token|at /.test(d.error));
+    });
+    await withFetch(() => { throw new TypeError('fetch failed: getaddrinfo ENOTFOUND'); }, async () => {
+      const d = await (await call({ resume_text: 'r' }, e)).json();
+      t.ok('a network failure does not leak its details', !/ENOTFOUND|TypeError/.test(d.error));
+    });
+  } finally { console.error = logged; }
+}
 t.ok('a PDF prompt asks for the full resume text',
   buildParsePrompt({ expectations: 'x', echoResume: true }).includes('full resume as plain text'));
 

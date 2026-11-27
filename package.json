@@ -47,5 +47,9 @@
   },
   "devDependencies": {
     "playwright-core": "^1.65.1"
+  },
+  "allowScripts": {
+    "onnxruntime-node": false,
+    "protobufjs": false
   }
 }
