@@ -134,7 +134,9 @@ const PARSE_MIME = new Set(['application/pdf', 'text/plain', 'text/markdown']);
 const MAX_FILE_B64 = 11_000_000; // ~8 MB of file
 
 const sleep = (ms, env) => new Promise((r) => setTimeout(r, ms * (env.RETRY_SCALE ?? 1)));
-const llmError = (msg, status = 502, extra = {}) => Object.assign(new Error(msg), { status, ...extra });
+// `expose`: written here for the person using the page, so it is safe to show.
+// Any other error (a network failure, an answer that is not JSON) is logged instead.
+const llmError = (msg, status = 502, extra = {}) => Object.assign(new Error(msg), { status, expose: true, ...extra });
 
 /**
  * Gemini, which reads a PDF natively. The free tier answers 503 "high
@@ -473,7 +475,10 @@ export default {
           ({ raw, provider } = await parseResume(env,
             { file, resumeText: String(resumeText), expectations: String(expectations) }));
         } catch (err) {
-          return json({ error: String(err.message || err) }, err.status || 502);
+          if (err?.expose) return json({ error: String(err.message) }, err.status || 502);
+          console.error(err);
+          return json({ error: 'The AI service could not read the resume this time. Try again in a minute;'
+            + ' the details are in the Cloudflare Worker logs.' }, 502);
         }
 
         const profile = mergeParsed(stored, normaliseParsed(raw), { expectations: String(expectations) });

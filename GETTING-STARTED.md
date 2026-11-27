@@ -109,7 +109,7 @@ in both places, and starting the first search. The first search takes 10 to
 
 A whole setup looks like this (your answers are highlighted):
 
-<img src="docs/images/setup.png" alt="A terminal running npm run setup through its eight steps" width="680">
+<img src="docs/images/setup.png" alt="A terminal running npm run setup through its nine steps" width="680">
 
 And this is your profile page after you write your expectations and drop in
 your resume. Everything below the blue summary is filled in for you to check:
@@ -178,7 +178,7 @@ Forgot your workers.dev name? It's shown on the Cloudflare dashboard under
 
   ![The dashboard: an inbox of roles with fit rings, tags and buttons to mark each one](docs/images/dashboard.png)
 
-The screenshots use a sample profile and made-up employers.
+The screenshots use a made-up candidate, Taksh S, and made-up employers.
 
 Your dashboard's address and password are shown at the end of setup. The
 password is also saved in the `.env` file in your project folder, as
@@ -234,6 +234,8 @@ update, tests it and redeploys your dashboard, and the page reloads when the
 new version is live (about five minutes). Without one-click updates, it tells
 you to run `npm run update`.
 
+![The About page after Check for updates: the installed version, the newer release and an Update now button](docs/images/about-page.png)
+
 **You don't have to remember.** Every Monday the *Template updates* workflow
 checks for you. When there is something new, it opens a pull request in your
 repository, already tested: press **Merge** on GitHub and the nightly search
@@ -275,6 +277,7 @@ paste your dashboard address and password and press **Save and test**.
 | Google says app passwords are "not available for your account" | 2-Step Verification isn't fully on. Finish it at <https://myaccount.google.com/signinoptions/two-step-verification> (add a phone number if you only use a passkey). |
 | Setup says the dashboard address is not answering | A brand-new address can take up to ten minutes. Wait, then run `npm run setup` again. |
 | Profile page: "Parse failed: gemini 429" or "503" | Gemini's free tier is busy or used up for today. Wait (a few minutes, or until tomorrow) and press **Parse again**. With a Groq key, a DOCX or TXT resume falls back to Groq automatically; a PDF needs Gemini, so upload DOCX or TXT instead. |
+| Profile page: "The AI service could not read the resume this time" | The AI answered with something unreadable, or the connection dropped. Press **Parse again** in a minute. If it keeps happening, the details are in the Cloudflare logs (see the dashboard row below). |
 | Profile page: "the Groq backup has used its free per-minute allowance" | Wait a minute and press **Parse again**. |
 | Profile page note: "Read by the Groq backup" | It worked, using Groq. Check the result carefully. |
 | Email arrives but few or no roles have a fit score | Gemini's free tier was busy during scoring. Run `npm run setup` again and add a Groq key. Unscored roles are scored on a later night either way. |
