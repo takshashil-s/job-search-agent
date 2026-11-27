@@ -198,6 +198,7 @@ kbd{font:11.5px ui-monospace,monospace;border:1px solid var(--line2);border-bott
 .tag{font-size:11.5px;font-weight:620;border-radius:var(--pill);padding:3px 10px;
   border:1px solid var(--line);color:var(--muted);background:var(--bg)}
 .tag.strong{color:var(--good);border-color:transparent;background:var(--good-soft)}
+.tag.licensed{color:var(--good);border-color:var(--good-soft);background:none}
 .tag.worth{color:var(--accent);border-color:transparent;background:var(--accent-soft)}
 .tag.stretch{color:var(--warn);border-color:transparent;background:var(--warn-soft)}
 .tag.poor,.tag.nospon{color:var(--bad);border-color:transparent;background:var(--bad-soft)}
@@ -326,7 +327,7 @@ ${appbar("tracker", { search: "Search company, title or location…" })}
       <span class="ctl">${ico("cal", "ic14")}<select id="added"></select></span>
       <span class="ctl">${ico("cal", "ic14")}<select id="posted"></select></span>
       <span class="ctl">${ico("sort", "ic14")}<select id="sort"></select></span>
-      <button class="ctl" id="spon" aria-pressed="false">${ico("shield", "ic14")}Sponsors</button>
+      <button class="ctl" id="spon" aria-pressed="false" title="Roles that offer visa sponsorship, or at employers on a government register of visa sponsors">${ico("shield", "ic14")}Sponsors</button>
         <button class="ctl" id="reset" hidden>Clear filters</button>
       </div>
       <p class="hint" id="hint"></p>
@@ -480,7 +481,8 @@ function passes(r,skip){
     const want=set(d);
     if(want.length && !want.some(v=>hits(d,r,v))) return false;
   }
-  if(F.spon && r.sponsorship!=='offered')return false;
+  /* Sponsors: the posting offers it, or the employer is on a government register and the posting does not refuse. */
+  if(F.spon && !(r.sponsorship==='offered'||(r.licensed_sponsor&&r.sponsorship!=='denied')))return false;
   if(!fitMatches(r.llm_fit,F.fitOp,F.fitA,F.fitB))return false;
   const q=F.q.trim().toLowerCase();
   if(q && !((r.company+' '+r.title+' '+(r.location||'')).toLowerCase().includes(q)))return false;
@@ -749,7 +751,10 @@ function card(r,i){
   const tags=[
     r.llm_verdict?'<span class="tag '+vclass+'">'+esc(r.llm_verdict.replace(/^./,c=>c.toUpperCase()))+'</span>':'',
     sp==='denied'?'<span class="tag nospon">No sponsorship</span>':
-      sp==='offered'?'<span class="tag strong">Sponsors</span>':'',
+      sp==='offered'?'<span class="tag strong">Sponsors</span>':
+      r.licensed_sponsor?'<span class="tag licensed" title="'+esc('On the '+plabel(r.licensed_sponsor)
+        +' government register of employers allowed to sponsor work visas. The posting itself does not say.')
+        +'">Licensed sponsor · '+esc(plabel(r.licensed_sponsor))+'</span>':'',
     r.industry?'<span class="tag plain">'+esc(r.sub_industry
       ?(SUB_LABEL[r.sub_industry]||r.sub_industry)
       :(INDUSTRY_LABEL[r.industry]||r.industry))+'</span>':'',

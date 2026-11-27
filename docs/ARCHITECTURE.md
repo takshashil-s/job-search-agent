@@ -248,6 +248,39 @@ Providers: Gemini primary, Groq fallback. Both retire model IDs without notice
 — `llama-3.3-70b-versatile` was already gone and 404'd every fallback call. If
 a model 404s, list the provider's models endpoint rather than guessing.
 
+### Government registers of visa sponsors — `sponsors.js`
+
+Several governments publish which employers may sponsor work visas. The
+nightly run downloads them weekly into `data/sponsors.json` (cached with the
+rest of `data/`; a failed download keeps that country's previous list):
+
+| Country | Source | What counts |
+|---|---|---|
+| UK | Home Office register of licensed sponsors (CSV on gov.uk; the link changes, so it is read from the page) | A-rated sponsors on the Skilled Worker, Scale-up and Global Business Mobility senior/specialist routes |
+| Canada | ESDC positive LMIA employers (quarterly .xlsx on open.canada.ca) | High-wage and Global Talent Stream employers, last four quarters |
+| Ireland | Department of Enterprise "permits issued to companies" (.xlsx) | Employers issued employment permits this year and last |
+| Netherlands | IND public register of recognised sponsors (web page) | Every recognised sponsor for regular labour and highly skilled migrants |
+| Denmark | SIRI Fast-track certified companies (web page) | Every certified company |
+
+Spreadsheets are read by `src/lib/xlsx.js` (a zip directory reader plus
+`node:zlib`; no dependency). A register is checked only for roles in its own
+country.
+
+**Matching** brand to legal name (`core()` in `src/lib/sponsors.js`): legal
+endings go (Ltd, B.V., A/S, Unlimited Company), then trailing corporate words
+(Bank, Payments, Technologies, Computing, a country), and what is left must be
+equal. "Wise Payments Limited" and "Wise" both become `wise`; "Wise Owl Care
+Ltd" stays `wise owl care`. On 235 employer–country pairs from real postings,
+114 matched, of which three were look-alikes (short brands such as "Neo" or
+"Lunar" sharing a name with an unrelated firm). Brands whose legal name
+differs entirely (Deliveroo is Roofoods Ltd) are missed.
+
+**Effect:** for a candidate who needs sponsorship outside their home
+countries, a posting that says nothing about visas at a registered employer
+gets +0.08 (an explicit offer is +0.15; an explicit refusal is −0.40 and
+always wins). The dashboard and email show "Licensed sponsor · <country>",
+and the Sponsors filter includes these roles.
+
 ## Where AI is used
 
 Four places. Everything else (finding employers' boards, fetching postings,

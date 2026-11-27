@@ -162,6 +162,11 @@ Forgot your workers.dev name? It's shown on the Cloudflare dashboard under
   gives; some boards don't give one. *Found* is when the agent first saw the
   role. They differ for the first run and for a newly added employer, when old
   postings are all "found today". Filter or sort by either one.
+- **Licensed sponsor.** If you need visa sponsorship, roles at employers on a
+  government register of visa sponsors (UK, Ireland, Canada, Netherlands,
+  Denmark) are marked "Licensed sponsor" and ranked a little higher, even when
+  the posting says nothing about visas. A posting that refuses sponsorship is
+  still marked "No sponsorship". The **Sponsors** button shows both kinds.
 - **Filter by fit score.** Pick a comparison (≥, >, =, ≤, <, ≠ or between)
   and type a number from 0 to 100, for example *Fit ≥ 75*. Roles without a
   fit score yet are left out while it is on.

@@ -87,6 +87,8 @@ export function open(path = DB_PATH) {
     ['track', 'TEXT'],       // see src/lib/states.js
     ['track_at', 'TEXT'],
     ['track_note', 'TEXT'],
+    // Country whose government register lists this employer as a visa sponsor.
+    ['licensed_sponsor', 'TEXT'],
   ]) {
     if (!columns.has(name)) db.exec(`ALTER TABLE jobs ADD COLUMN ${name} ${decl}`);
   }

@@ -70,7 +70,7 @@ const ROLES = [
     ['Wants Looker; you list it, but no dashboards in the resume.'], 'Your payments experimentation work maps directly onto their checkout team.', 3],
   ['Fabrikam', 'Analytics Manager', 'Amsterdam, Netherlands (Hybrid)', 86, 'strong', 'right', 'offered', 'software', null,
     ['Team of six; you manage three today.'], 'B2B SaaS analytics lead with an A/B testing remit.', 5],
-  ['Northwind Traders', 'Product Analytics Lead', 'Remote, Europe', 82, 'worth applying', 'right', 'unknown', 'ecommerce', 'EUR 85-100k',
+  ['Northwind Traders', 'Product Analytics Lead', 'London, UK (Hybrid)', 82, 'worth applying', 'right', 'unknown', 'ecommerce', 'EUR 85-100k',
     ['Marketplace experience preferred.'], 'Remote across Europe; experimentation-heavy.', 7],
   ['Proseware', 'Senior Product Analyst', 'London, UK', 74, 'worth applying', 'below', 'offered', 'software', 'GBP 70-80k',
     ['One level below your current role.'], 'A step sideways, but sponsors visas.', 9],
@@ -161,12 +161,12 @@ const dbPath = join(tmp, 'jobs.db');
 const db = open(dbPath);
 const ins = db.prepare(`INSERT INTO jobs (id, source, company, title, location, url, first_seen_at, last_seen_at,
     score, status, tier, region, industry, sponsorship, llm_fit, llm_verdict, llm_level, llm_sponsorship,
-    llm_salary, llm_strengths, llm_gaps, llm_pitch)
-  VALUES (?, 'greenhouse', ?, ?, ?, ?, ?, ?, ?, 'ranked', 'primary', 'europe', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+    llm_salary, llm_strengths, llm_gaps, llm_pitch, licensed_sponsor)
+  VALUES (?, 'greenhouse', ?, ?, ?, ?, ?, ?, ?, 'ranked', 'primary', 'europe', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
 ROLES.forEach(([co, ti, loc, fit, verdict, level, spon, ind, sal, gaps, pitch, h], i) => ins.run(
   id(i), co, ti, loc, `https://example.com/jobs/${i + 1}`, hoursAgo(h), hoursAgo(1), 0.8 - i * 0.03,
   ind, spon, fit, verdict, level, spon, sal, JSON.stringify(['Experimentation at scale', 'SQL and dbt']),
-  JSON.stringify(gaps), pitch));
+  JSON.stringify(gaps), pitch, i === 2 ? 'uk' : null));
 db.close();
 execFileSync(process.execPath, [join(process.cwd(), 'src/email.js'), '--dry-run', '--force', '--top', '10'],
   { cwd: tmp, env: { ...process.env, JOB_AGENT_DB: dbPath }, stdio: 'ignore' });
@@ -177,7 +177,7 @@ const apiRoles = ROLES.map(([co, ti, loc, fit, verdict, level, spon, ind, sal, g
   id: id(i), company: co, title: ti, location: loc, url: `https://example.com/jobs/${i + 1}`, source: 'greenhouse',
   score: 0.8 - i * 0.03, tier: 'primary', industry: ind, sponsorship: spon, llm_fit: fit, llm_verdict: verdict,
   llm_level: level, llm_salary: sal, llm_gaps: JSON.stringify(gaps), llm_pitch: pitch, first_seen_at: hoursAgo(h),
-  posted_at: i === 2 ? null : hoursAgo([30, 50, 0, 200, 400, 900][i]),
+  posted_at: i === 2 ? null : hoursAgo([30, 50, 0, 200, 400, 900][i]), licensed_sponsor: i === 2 ? 'uk' : null,
   synced_at: hoursAgo(1), state: i === 1 ? 'applied' : null, note: null, tracked_at: i === 1 ? hoursAgo(2) : null,
 }));
 let saved = null;

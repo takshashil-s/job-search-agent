@@ -2,6 +2,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { open, toBlob, fromBlob } from './db.js';
 import { sources } from './sources/index.js';
 import { embed, chunk, dot, blend, normalize, toScore, useModel, modelKey } from './lib/embed.js';
+import { buildIndex, licensedIn } from './lib/sponsors.js';
 import {
   adjustScore, industryCompanies, industryLabel, subIndustryLabel, picksOf, placeLabel,
 } from './lib/match.js';
@@ -133,7 +134,7 @@ const rows = db.prepare(`SELECT id, company, title, location, department, descri
 
 const setVec = db.prepare(`UPDATE jobs SET embedding = ?, embed_score = ?, score = ?,
   tier = ?, continent = ?, region = ?, country = ?, city = ?,
-  industry = ?, sub_industry = ?, sponsorship = ?, reasons = ?, status = ? WHERE id = ?`);
+  industry = ?, sub_industry = ?, sponsorship = ?, licensed_sponsor = ?, reasons = ?, status = ? WHERE id = ?`);
 const skip = db.prepare("UPDATE jobs SET status = 'skipped', score = NULL WHERE id = ?");
 
 // Sponsorship is a ranking signal, not just a form answer: a posting that
@@ -149,6 +150,20 @@ const matchOpts = {
     want.industry_companies ?? {}
   ),
 };
+// Government registers of visa sponsors (npm run sponsors). Optional: without
+// the file, nothing is marked and nothing else changes.
+{
+  const file = 'data/sponsors.json';
+  if (existsSync(file)) {
+    const saved = JSON.parse(readFileSync(file, 'utf8'));
+    const index = buildIndex(saved);
+    matchOpts.licensed = (company, country) => licensedIn(index, company, country);
+    const age = Math.round((Date.now() - Date.parse(saved.updatedAt)) / 86400000);
+    console.log(`  sponsor registers: ${[...index.keys()].join(', ')} (${age} day(s) old)`);
+  } else {
+    console.log('  sponsor registers: none yet (npm run sponsors)');
+  }
+}
 {
   const byIndustry = new Map();
   for (const { industry } of matchOpts.industrySet.values()) {
@@ -169,7 +184,7 @@ const persist = (job, vec) => {
   const s = scoreJob(job, vec);
   setVec.run(toBlob(vec), s.embedScore, s.score, s.tier,
     s.continent, s.region, s.country, s.city,
-    s.industry, s.sub_industry, s.sponsorship, s.reasons.join(' · '), 'ranked', job.id);
+    s.industry, s.sub_industry, s.sponsorship, s.licensed_sponsor, s.reasons.join(' · '), 'ranked', job.id);
 };
 
 const jobVector = async (j) => {

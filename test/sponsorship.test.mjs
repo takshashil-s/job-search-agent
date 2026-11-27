@@ -83,6 +83,27 @@ check('signal recorded', [offered.sponsorship, denied.sponsorship, silent.sponso
 check('India role exempt from sponsorship penalty', india.sponsorship, 'n/a');
 check('India exemption noted', india.reasons.includes('already authorised here'), true);
 
+console.log('\n-- government register of visa sponsors --');
+{
+  const reg = { ...opts, licensed: (company, country) => (company === 'Acme' && country === 'canada' ? 'canada' : null) };
+  const silentLicensed = adjustScore(base, job({ location: 'Toronto, Canada', description: 'Lead a platform team.' }), want, reg);
+  const offeredLicensed = adjustScore(base, job({ location: 'Toronto, Canada', description: 'Visa sponsorship is available.' }), want, reg);
+  const deniedLicensed = adjustScore(base, job({ location: 'Toronto, Canada', description: 'We do not offer visa sponsorship.' }), want, reg);
+  const elsewhere = adjustScore(base, job({ location: 'Berlin, Germany', description: 'Lead a platform team.' }), want, reg);
+  check('a silent posting at a registered employer ranks above a silent one', silentLicensed.score > silent.score, true);
+  check('but below one that offers sponsorship', silentLicensed.score < offered.score, true);
+  check('the bonus is 0.08', Math.abs((silentLicensed.score - silent.score) - 0.08) < 1e-9, true);
+  check('an explicit offer is not counted twice', Math.abs(offeredLicensed.score - offered.score) < 1e-9, true);
+  check('an explicit refusal still costs the full weight', Math.abs(deniedLicensed.score - denied.score) < 1e-9, true);
+  check('the register country is recorded', silentLicensed.licensed_sponsor, 'canada');
+  check('and the reason says so', silentLicensed.reasons.some((r) => /licensed visa sponsor \(Canada register\)/.test(r)), true);
+  check('a role in another country is not checked against it', elsewhere.licensed_sponsor, null);
+  const noNeed = adjustScore(base, job({ location: 'Toronto, Canada', description: 'Lead a platform team.' }), want,
+    { ...reg, needsSponsorship: false });
+  check('without needing sponsorship: no bonus', Math.abs(noNeed.score - adjustScore(base, job({ location: 'Toronto, Canada', description: 'Lead a platform team.' }), want, { needsSponsorship: false }).score) < 1e-9, true);
+  check('but the dashboard still learns the employer is registered', noNeed.licensed_sponsor, 'canada');
+}
+
 // Without the flag set, sponsorship must not affect anything.
 const noFlag = adjustScore(base, job({ location: 'Toronto, Canada', description: 'We do not offer visa sponsorship.' }), want, { needsSponsorship: false });
 check('flag off = no penalty', noFlag.score > denied.score, true);

@@ -37,7 +37,8 @@
     "fetch:profile": "node scripts/fetch-profile.mjs",
     "dash": "node scripts/wrangler-safe.mjs",
     "deploy:dash": "node scripts/wrangler-safe.mjs deploy",
-    "screenshots": "node scripts/screenshots.mjs"
+    "screenshots": "node scripts/screenshots.mjs",
+    "sponsors": "node src/sponsors.js"
   },
   "dependencies": {
     "@huggingface/transformers": "^4.3.2",

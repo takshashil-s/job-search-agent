@@ -6,7 +6,7 @@
  *
  * Everything here is pure -- row in, HTML out.
  */
-import { industryLabel, subIndustryLabel } from './match.js';
+import { industryLabel, subIndustryLabel, placeLabel } from './match.js';
 
 export const esc = (s = '') => String(s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -29,8 +29,11 @@ export function roleRow(r, i) {
 
   // The LLM reads the posting literally; the regex is a fallback. Prefer it.
   const sp = r.llm_sponsorship ?? r.sponsorship;
+  // A government register listing is weaker than the posting's own words,
+  // so it only shows when the posting says nothing either way.
   const spChip = sp === 'offered' ? chip('sponsors', '#0b7a3b')
     : sp === 'denied' ? chip('NO sponsorship', '#82071e')
+    : r.licensed_sponsor ? chip(`licensed sponsor (${placeLabel(r.licensed_sponsor) ?? r.licensed_sponsor})`, '#dafbe1', '#116329')
     : '';
 
   const bits = [

@@ -92,6 +92,14 @@ jobs:
       - name: Discover
         run: node src/discover.js
 
+      # Government registers of visa-sponsoring employers (UK, Ireland, Canada,
+      # Netherlands, Denmark), kept in the cached data/ folder and refreshed
+      # weekly. A site being down must not stop the night: ranking just uses
+      # the previous lists, or none.
+      - name: Refresh visa sponsor registers
+        continue-on-error: true
+        run: node src/sponsors.js --max-age-days 7
+
       - name: Rank and hydrate top matches
         run: node src/rank.js --top 30 --hydrate
 

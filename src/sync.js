@@ -64,7 +64,7 @@ if (doPush) {
       continent, region, country, city, industry, sub_industry,
       sponsorship, llm_fit, llm_verdict, llm_level, llm_sponsorship,
       llm_salary, llm_gaps, MIN(first_seen_at) AS first_seen_at,
-      MIN(posted_at) AS posted_at
+      MIN(posted_at) AS posted_at, MAX(licensed_sponsor) AS licensed_sponsor
     FROM jobs
     WHERE status = 'ranked' AND closed_at IS NULL
     GROUP BY company, LOWER(title)

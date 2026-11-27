@@ -579,6 +579,7 @@ cover-letter opening.
 | Component | Licence |
 |---|---|
 | 6 ATS APIs (Greenhouse, Lever, Ashby, Workable, SmartRecruiters, Workday) | public JSON endpoints, no key, no signup |
+| Visa sponsor registers (UK Home Office, Canada ESDC, Ireland Dept. of Enterprise, Netherlands IND, Denmark SIRI) | public government data; UK under the Open Government Licence, Canada under the Open Government Licence – Canada. Refreshed weekly by the nightly run, or by hand with `npm run sponsors` |
 | Embedding model `multilingual-e5-small` (or `all-MiniLM-L6-v2` with Posting languages: English only) | MIT / Apache 2.0, 130 MB / 23 MB, runs on your CPU |
 | `@huggingface/transformers`, `nodemailer` | Apache 2.0 / MIT |
 | `playwright-core` — a dev dependency, only for `npm run preview` | Apache 2.0 |

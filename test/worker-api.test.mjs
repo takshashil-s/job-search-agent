@@ -119,7 +119,7 @@ t.section('POST /api/sync');
   const e = env();
   const res = await call('/api/sync', {
     method: 'POST',
-    body: { roles: [{ id: 'a', company: 'A', title: 'T', industry: 'fintech', posted_at: '2026-11-03T00:00:00.000Z' }] },
+    body: { roles: [{ id: 'a', company: 'A', title: 'T', industry: 'fintech', posted_at: '2026-11-03T00:00:00.000Z', licensed_sponsor: 'uk' }] },
     e,
   });
   t.is('accepts a batch', res.status, 200);
@@ -135,8 +135,11 @@ t.section('POST /api/sync');
     // its schema.sql will not add one; the first sync must.
     t.ok('an older dashboard gets the posted_at column before the insert',
       alter >= 0 && alter < writes.indexOf(w));
+    t.ok('and the licensed_sponsor column',
+      writes.some((x) => /ALTER TABLE roles ADD COLUMN licensed_sponsor/.test(x.sql)));
     const cols = w.sql.slice(w.sql.indexOf('(') + 1, w.sql.indexOf(')')).split(',').map((c) => c.trim());
     t.is('the industry is stored as its key', w.args[cols.indexOf('industry')], 'fintech');
+    t.is('the register country is stored', w.args[cols.indexOf('licensed_sponsor')], 'uk');
     t.is("the job board's posting date is stored", w.args[cols.indexOf('posted_at')], '2026-11-03T00:00:00.000Z');
     t.ok('and every column has a placeholder',
       cols.length === (w.sql.match(/VALUES \(([?,]+)\)/)[1].split(',').length));

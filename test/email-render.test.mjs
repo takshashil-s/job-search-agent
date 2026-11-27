@@ -19,6 +19,13 @@ const role = (over = {}) => ({
   location: 'London', llm_fit: 82, llm_verdict: 'strong', ...over,
 });
 
+t.section('sponsorship chips');
+t.ok('a registered employer with a silent posting shows it', roleRow(role({ licensed_sponsor: 'uk' }), 0).includes('licensed sponsor (United Kingdom)')
+  || roleRow(role({ licensed_sponsor: 'uk' }), 0).includes('licensed sponsor (UK)'));
+t.ok('an explicit refusal wins over the register', !roleRow(role({ licensed_sponsor: 'uk', sponsorship: 'denied' }), 0).includes('licensed sponsor')
+  && roleRow(role({ licensed_sponsor: 'uk', sponsorship: 'denied' }), 0).includes('NO sponsorship'));
+t.ok('an explicit offer shows as "sponsors"', roleRow(role({ licensed_sponsor: 'uk', llm_sponsorship: 'offered' }), 0).includes('>sponsors<'));
+
 t.section('esc');
 t.is('ampersand', esc('R&D'), 'R&amp;D');
 t.is('less than', esc('a < b'), 'a &lt; b');

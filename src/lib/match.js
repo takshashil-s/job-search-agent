@@ -1476,6 +1476,9 @@ const REGION_WEIGHT = {
 /** Only applied when the profile says sponsorship is required. */
 const SPONSOR_WEIGHT = {
   offered: 0.15,
+  // On a government register of visa sponsors but silent in the posting:
+  // evidence the employer can sponsor, not a promise for this role.
+  licensed: 0.08,
   denied: -0.40,  // cannot legally hire you; rank below weaker but viable roles
   unknown: 0,
 };
@@ -1575,6 +1578,8 @@ export function adjustScore(embedScore, job, want = {}, opts = {}) {
         k === key || placeLabel(k).toLowerCase() === key))
       || tokenHit(homeLoc, key);
   });
+  // Government registers (src/lib/sponsors.js), for the posting's own country.
+  const licensed = opts.licensed?.(job.company ?? '', loc.country) ?? null;
   let sponsorship = 'n/a';
   let sponsorKey = 'unknown';
   if (needsSponsorship && !atHome) {
@@ -1582,6 +1587,7 @@ export function adjustScore(embedScore, job, want = {}, opts = {}) {
     sponsorKey = sponsorship;
     if (sponsorship === 'denied') reasons.push('states no sponsorship');
     else if (sponsorship === 'offered') reasons.push('sponsorship/relocation offered');
+    else if (licensed) { sponsorKey = 'licensed'; reasons.push(`licensed visa sponsor (${placeLabel(licensed)} register)`); }
     else if (!job.description) reasons.push('sponsorship unknown (no description yet)');
   } else if (atHome) {
     reasons.push('already authorised here');
@@ -1603,6 +1609,7 @@ export function adjustScore(embedScore, job, want = {}, opts = {}) {
     industry,
     sub_industry: subIndustry,
     sponsorship,
+    licensed_sponsor: licensed,
     reasons,
   };
 }

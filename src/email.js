@@ -55,7 +55,7 @@ const rows = db.prepare(`SELECT company, title, location, url, source, track,
     MIN(SUBSTR(id, 1, 6)) AS short,
     MAX(score) AS score, tier, region, industry, sub_industry, sponsorship,
     llm_fit, llm_verdict, llm_level, llm_sponsorship, llm_salary,
-    llm_strengths, llm_gaps, llm_pitch, COUNT(*) AS variants
+    llm_strengths, llm_gaps, llm_pitch, MAX(licensed_sponsor) AS licensed_sponsor, COUNT(*) AS variants
   FROM jobs WHERE ${where.join(' AND ')}
   GROUP BY company, LOWER(title)
   ORDER BY COALESCE(llm_fit, 0) DESC, score DESC

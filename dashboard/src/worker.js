@@ -34,19 +34,22 @@ const json = (data, status = 200) =>
 const unauthorised = () => json({ error: 'unauthorised' }, 401);
 
 /**
- * roles.posted_at arrived after the first dashboards were created, and their
- * schema.sql run will not add a column. Add it on first sync instead, so an
+ * Columns added to roles after the first dashboards were created; their
+ * schema.sql run will not add them. Add them on first sync instead, so an
  * existing dashboard needs nothing but a redeploy.
  */
-let postedAtReady = false;
-async function addPostedAt(env) {
-  if (postedAtReady) return;
-  try {
-    await env.DB.prepare('ALTER TABLE roles ADD COLUMN posted_at TEXT').run();
-  } catch (e) {
-    if (!/duplicate column/i.test(String(e?.message))) throw e;
+const LATER_COLUMNS = ['posted_at', 'licensed_sponsor'];
+let columnsReady = false;
+async function addLaterColumns(env) {
+  if (columnsReady) return;
+  for (const col of LATER_COLUMNS) {
+    try {
+      await env.DB.prepare(`ALTER TABLE roles ADD COLUMN ${col} TEXT`).run();
+    } catch (e) {
+      if (!/duplicate column/i.test(String(e?.message))) throw e;
+    }
   }
-  postedAtReady = true;
+  columnsReady = true;
 }
 
 /** Constant-time-ish compare so the token can't be guessed by timing. */
@@ -327,15 +330,15 @@ export default {
       if (pathname === '/api/sync' && request.method === 'POST') {
         const { roles } = await request.json();
         if (!Array.isArray(roles)) return json({ error: 'roles[] required' }, 400);
-        await addPostedAt(env);
+        await addLaterColumns(env);
 
         const now = new Date().toISOString();
         const stmt = env.DB.prepare(`INSERT INTO roles
           (id, company, title, location, url, source, score, tier,
            continent, region, country, city,
            industry, sub_industry, sponsorship, llm_fit, llm_verdict, llm_level, llm_salary,
-           llm_gaps, llm_pitch, first_seen_at, posted_at, synced_at)
-          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+           llm_gaps, llm_pitch, first_seen_at, posted_at, licensed_sponsor, synced_at)
+          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
           ON CONFLICT(id) DO UPDATE SET
             company=excluded.company, title=excluded.title, location=excluded.location,
             url=excluded.url, source=excluded.source, score=excluded.score,
@@ -347,6 +350,7 @@ export default {
             llm_verdict=excluded.llm_verdict, llm_level=excluded.llm_level,
             llm_salary=excluded.llm_salary, llm_gaps=excluded.llm_gaps,
             llm_pitch=excluded.llm_pitch, posted_at=excluded.posted_at,
+            licensed_sponsor=excluded.licensed_sponsor,
             synced_at=excluded.synced_at`);
 
         // D1 batches are atomic, and 300 rows is well inside the limit.
@@ -356,7 +360,7 @@ export default {
           r.country ?? null, r.city ?? null, r.industry ?? null,
           r.sub_industry ?? null, r.sponsorship ?? null, r.llm_fit ?? null, r.llm_verdict ?? null,
           r.llm_level ?? null, r.llm_salary ?? null, r.llm_gaps ?? null,
-          r.llm_pitch ?? null, r.first_seen_at ?? now, r.posted_at ?? null, now,
+          r.llm_pitch ?? null, r.first_seen_at ?? now, r.posted_at ?? null, r.licensed_sponsor ?? null, now,
         )));
 
         return json({ ok: true, synced: Math.min(roles.length, 300) });
