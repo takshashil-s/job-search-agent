@@ -280,7 +280,7 @@ That is discover → rank + hydrate → LLM score → email. Or run the stages s
 | `npm run email -- --new-since 24` | send the shortlist by email | free |
 | `npm run email -- --dry-run` | render to `digest-preview.html` | free |
 | `npm run sync` | push roles up, pull tracking back | free |
-| `npm run push:profile` | upload profile.json to the CI secret | free |
+| `npm run push:profile` | upload profile.json to the `PROFILE_JSON` fallback secret (only needed if the dashboard is unreachable; the nightly reads the dashboard) | free |
 | Dashboard → About | version, update check, and (with one-click updates set up) "Update now" | free |
 | `npm run update` | bring this copy up to date with the template: keeps the employer lists, boards and Cloudflare settings; tests before committing; redeploys the dashboard | free |
 | `npm run status` | your application pipeline | free |
@@ -308,10 +308,20 @@ The `--` before flags is required; that is npm passing them through.
 
 ## The dashboard
 
-Three pages behind one token: **Tracker** (/), **Analytics** (/analytics) and
-**Profile** (/config).
+Four pages behind one token: **Tracker** (/), **Analytics** (/analytics),
+**Profile** (/config) and **About** (/about).
 
-All three wear one frame, built in `dashboard/src/shell.js`: a rounded panel
+- **Tracker** filters by place, industry, verdict, **fit score** (≥, >, =, ≤,
+  <, ≠ or between), **Found** (when the agent first saw a role) and **Posted**
+  (the job board's own date, where it gives one), and **Sponsors** (an explicit
+  offer, or an employer on a government register whose posting does not
+  refuse). Each card shows both dates.
+- **Profile** reads a resume and expectations, and holds every setting,
+  including Advanced → Posting languages.
+- **About** shows the deployed template version and checks GitHub for newer
+  ones; with one-click updates set up, **Update now** installs them.
+
+All four wear one frame, built in `dashboard/src/shell.js`: a rounded panel
 on a grey canvas, a fixed sidebar, a top bar carrying the page title, the
 search box and that page's single primary action, and one scrolling content
 column. No page owns a header of its own, and a test fails if one grows back.

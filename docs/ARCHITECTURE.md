@@ -521,6 +521,15 @@ Two design choices:
 The nightly pulls before building the digest and pushes after, both
 `continue-on-error`: a Cloudflare outage must not cost you the email.
 
+Four pages share one frame (`dashboard/src/shell.js`): Tracker, Analytics,
+Profile and About. The Tracker's filters run in the browser over one
+`/api/roles` response; the fit-score comparison lives in
+`dashboard/src/fit-filter.js` and is injected into the page as source, so the
+browser runs exactly what `test/fit-filter.test.mjs` checks. Columns added
+after a dashboard was created (`posted_at`, `licensed_sponsor`) are added by
+the Worker on its first sync after a redeploy, so no copy needs a manual
+migration.
+
 ## Data model
 
 One SQLite file, `data/jobs.db`.

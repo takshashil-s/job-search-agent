@@ -81,10 +81,13 @@ By hand:
 | | |
 |---|---|
 | ATS platforms | Greenhouse, Lever (+EU), Ashby, Workable (+global board), SmartRecruiters, Workday, SuccessFactors, Teamtailor, Pinpoint |
-| Tests | 42 files (`npm test`, and every commit via the pre-commit hook) |
+| Tests | 52 files, 1,619 checks (`npm test`, every commit via the pre-commit hook, and CI) |
+| Ranking model | `multilingual-e5-small` by default; `all-MiniLM-L6-v2` with Posting languages: English only |
+| Sponsor registers | UK, Ireland, Canada, Netherlands, Denmark, refreshed weekly by the nightly |
 | Nightly CI | 01:37 UTC, backstop 03:37 |
 | Weekly CI | Sat 20:23 UTC — company discovery |
-| Dashboard | Cloudflare Worker `job-search-agent` + D1 `job-search-agent` |
+| Dashboard | Cloudflare Worker `job-search-agent` + D1 `job-search-agent`; pages Tracker, Analytics, Profile, About |
+| Updates | `npm run update`, weekly `template-update.yml` pull request, About → Update now (`update-now.yml`) |
 | Form prefill | Chrome extension, `extension/` — no CLI |
 
 ## Setting up on a new machine
@@ -112,9 +115,11 @@ DASH_URL=https://job-search-agent.<subdomain>.workers.dev
 DASH_TOKEN=         # must match `wrangler secret put DASH_TOKEN`
 ```
 
-Then `npm run sync -- --pull` (writes `profile.json` from the dashboard and
-pulls tracking state), and `npm run discover` to build the local database
-(the first `rank` embeds everything, ~20 min).
+`npm run setup` does everything below for a new copy. By hand: run
+`npm run sync -- --pull` (writes `profile.json` from the dashboard and pulls
+tracking state), then `npm run discover` to build the local database (the
+first `rank` embeds everything; with the multilingual model, budget ~2× the
+MiniLM time).
 
 ## Non-obvious decisions, and the bugs behind them
 
@@ -362,6 +367,22 @@ and all but the first were dropped as duplicates.
   silently inherited the role-card grid and the top bar's buttons wrapped;
   neither threw anything.
 
+## Features added after the first release
+
+Where each lives, and the decision behind it. docs/ARCHITECTURE.md has the
+detail.
+
+| Feature | Code | Notes |
+|---|---|---|
+| Multilingual ranking | `src/lib/embed.js` | `multilingual-e5-small`, `query: ` prefix both sides (agreed best with the LLM, 0.40 vs 0.20 for MiniLM). Scores rescaled `7.14·cos − 6.0` onto MiniLM's spread, which the structured weights were tuned on. Profile → Advanced → Posting languages → English only switches back. A model change re-embeds once (model id in `meta`). |
+| Sponsorship wording | `sponsorshipSignal()` in match.js | "Sponsor" alone never counts: needs visa, work permit, immigration, job/employment sponsorship or this-role context. Relocation alone decides nothing; card-network "Visa" ignored. On 11,778 real postings: 562 false denials and 121 false offers cleared. |
+| Government sponsor registers | `src/sponsors.js`, `src/lib/sponsors.js`, `src/lib/xlsx.js` | Weekly download into `data/sponsors.json`; brand↔legal name by stripping legal endings and corporate words. +0.08 when the posting is silent; never overrides a refusal. ~3% look-alike matches. |
+| Dashboard filters | `dashboard/src/page.js`, `fit-filter.js`, `src/lib/dates.js` | Fit score (≥ > = ≤ < ≠ between); Found (agent's first sight) vs Posted (the board's date) filters and sort. New D1 columns are added by the Worker on first sync (`LATER_COLUMNS`). |
+| No duplicate emails | `discover.yml` | `data/` is saved again after the email, or `last_email_at` was lost and every run re-sent. `test/workflow.test.mjs` guards the order. |
+| Updates | `scripts/update.mjs`, `update-lib.mjs`, `template-update.yml` | Keeps `companies*.json`, `enterprise-seed.json`; merges `wrangler.toml` and `package.json`; removes only files the template deleted (`.template-version`). Tests or nothing. The weekly PR cannot touch workflow files (GITHUB_TOKEN). |
+| About page and one-click updates | `dashboard/src/about-page.js`, `/api/about`, `/api/update`, `update-now.yml`, `scripts/deploy-vars.mjs` | Deploys stamp TEMPLATE_SHA, APP_COMMIT, GITHUB_REPO, DEPLOYED_AT. The browser checks GitHub itself. Update now dispatches `update-now.yml` with the `GITHUB_TOKEN` Worker secret; it pushes with `UPDATE_TOKEN` and redeploys with `CLOUDFLARE_API_TOKEN`. All optional (setup step 7). |
+| Licence and credit | `LICENSE`, `NOTICE` | Apache 2.0; credit in the README, sidebar and email footer. |
+
 ## Known gaps
 
 - **Not every employer resolves.** Careers sites on Phenom, Oracle Recruiting,
@@ -373,6 +394,12 @@ and all but the first were dropped as duplicates.
   respected, never worked around.
 - **Workday can throttle Node's fetch** after long local runs while curl still
   gets 200. Use `--skip-workday` for local resolver runs.
+- **Update now has not run end to end in a real copy yet.** Every part is
+  tested (dispatch, failures, version stamp, the page's reload); the first
+  copy with both tokens set is the real test.
+- **Sponsor matching is by name.** A few short brands match unrelated firms
+  ("Neo", "Lunar"); employers whose legal name differs entirely (Deliveroo is
+  Roofoods Ltd) are missed. No US register: USCIS's H-1B hub lost its data.
 - **The employer list starts empty.** It is built from the profile: the
   parser's `want.suggested_companies` and `want.target_companies`, resolved by
   `discover-companies` (weekly CI, or run it once by hand after the first
@@ -391,10 +418,14 @@ Roughly 300 min/month, ~15% of the allowance. Full breakdown in
 
 Required: `GEMINI_API_KEY`, `DASH_URL`, `DASH_TOKEN`, `SMTP_USER`,
 `SMTP_PASS`, `SMTP_TO`. Optional: `GROQ_API_KEY` (LLM fallback),
-`PROFILE_JSON` (profile fallback when the dashboard is unreachable).
+`PROFILE_JSON` (profile fallback when the dashboard is unreachable),
+`UPDATE_TOKEN` and `CLOUDFLARE_API_TOKEN` (one-click updates: push incl.
+workflow files, and redeploy).
 
 Worker secrets (`npm run dash -- secret put …`): `DASH_TOKEN`, `GEMINI_API_KEY`, and optionally
-`GROQ_API_KEY` (parse fallback for text input).
+`GROQ_API_KEY` (parse fallback for text input), `GITHUB_TOKEN` (starts the
+Update now workflow). Plain variables stamped by each deploy: `TEMPLATE_SHA`,
+`APP_COMMIT`, `GITHUB_REPO`, `DEPLOYED_AT`.
 
 ## Whose accounts
 

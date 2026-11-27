@@ -2,21 +2,36 @@
 
 By [Takshashil Shambharkar](https://github.com/takshashil-s) · [Apache 2.0](LICENSE)
 
-A free job-search agent, configured from a resume upload and a paragraph of
-expectations. Discovers employers on its own, pulls postings from
-the JSON APIs every major ATS already exposes (and, where there is none,
-the career site's own pages, only where robots.txt allows), ranks them
-against your resume with a local embedding model, and shortlists the handful
-worth a real look.
+A free personal job-search agent. Upload a resume, describe what you want in
+plain words, and every night it finds new postings on company career boards,
+ranks them against you, has an AI read the best, and emails you a shortlist.
+It runs entirely on your own free accounts and never applies for you.
 
 ![The dashboard, with sample roles](docs/images/dashboard.png)
 
-**Status: discovery, ranking, LLM scoring and nightly automation all working.**
-Form prefill is a Chrome extension (`extension/`) that fills the form in the
-tab you are already on. It never submits.
+## What it does
 
-Tracking lives in a private Cloudflare dashboard shared by local, CI and the
-browser — see [docs/RUNBOOK.md](docs/RUNBOOK.md).
+- **Profile from a resume.** Upload a PDF, DOCX or TXT and write your
+  expectations; an AI (Gemini, with Groq as backup) fills in titles, places,
+  skills, exclusions and employers to watch. You check and save.
+- **Finds the jobs.** Resolves employers to their job boards and reads ten
+  sources: six ATS APIs, Workable's global board, and SuccessFactors,
+  Teamtailor and Pinpoint career sites, always within robots.txt.
+- **Ranks in any language.** A local multilingual model compares every posting
+  with your resume (an English-only option is faster), plus title, place,
+  industry and sponsorship signals.
+- **AI shortlist.** Each night the top 25 get a fit score, verdict, level check,
+  salary, main gap and a literal reading of their sponsorship wording.
+- **Visa sponsorship.** Reads "visa sponsorship / job sponsorship" wording, and
+  marks employers on the UK, Irish, Canadian, Dutch and Danish government
+  registers of licensed sponsors.
+- **Daily email and private dashboard.** Track applications; filter by fit
+  score, posting or found date, place, industry and sponsorship.
+- **Form prefill.** A Chrome extension fills application forms in your tab. It
+  never submits.
+- **Stays current.** The dashboard's About page checks for updates (one click
+  installs them, if set up); `npm run update` and a weekly pull request do the
+  same from your computer or GitHub.
 
 ```
 NIGHTLY (GitHub Actions, 01:37 UTC)     ON DEMAND (your machine)
@@ -24,14 +39,13 @@ discover → rank → score → email      →  track in the dashboard, apply
 no browser, no PII, no session           headed Chrome, your data stays local
 ```
 
-Ten sources — six ATS APIs, Workable's global board, and SuccessFactors,
-Teamtailor and Pinpoint career sites read within their robots.txt — with
-over 1,100 test checks green and a nightly that runs unattended.
+Over 1,600 automated checks run before every commit and in CI.
 
 ## Documentation
 
 | Document | Covers |
 |---|---|
+| [GETTING-STARTED.md](GETTING-STARTED.md) | setting up your own copy, daily use, updates, troubleshooting |
 | [CLAUDE.md](CLAUDE.md) | resuming on another machine: state, setup, decisions and the bugs behind them |
 | [docs/RUNBOOK.md](docs/RUNBOOK.md) | setup, every command, reading the output, cost, troubleshooting |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | how it works and why, where AI is used (models, inputs, safeguards), data model, design decisions |
