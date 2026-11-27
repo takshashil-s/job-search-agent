@@ -10,8 +10,11 @@ const cases = [
   // synthetic edges
   ['plain denial', 'We are unable to provide visa sponsorship.', 'denied'],
   ['plain offer', 'Visa sponsorship is available for this role.', 'offered'],
-  ['offer then boilerplate denial', 'We can sponsor visas. Relocation support is not offered.', 'denied'],
-  ['negated offer phrase', 'Unfortunately relocation assistance is not available.', 'denied'],
+  ['offer then boilerplate denial', 'We can sponsor visas. Visa sponsorship is not offered for this role.', 'denied'],
+  ['negated offer phrase', 'Unfortunately visa assistance is not available.', 'denied'],
+  // Relocation alone says nothing about a visa, so it no longer decides either way.
+  ['relocation only, negated', 'Unfortunately relocation assistance is not available.', 'unknown'],
+  ['relocation only, offered', 'We offer a generous relocation package.', 'unknown'],
   ['silent', 'Lead a team of engineers building payment rails.', 'unknown'],
   ['unrelated "no"', 'No prior fintech experience required. We can sponsor visas.', 'offered'],
   ['empty', '', 'unknown'],

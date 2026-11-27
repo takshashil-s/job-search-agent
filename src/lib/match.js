@@ -1263,39 +1263,69 @@ export function industryCompanies(rows, known = {}) {
  * needs it -- worth a heavy penalty, because an otherwise perfect match that
  * can't legally hire you is worse than a mediocre one that can.
  */
-const NO_SPONSORSHIP = new RegExp([
-  'not (?:be )?(?:able|in a position) to sponsor',
-  'do(?:es)? not (?:offer|provide|sponsor)[^.]{0,40}(?:sponsor|visa|immigration)',
-  'no (?:visa )?sponsorship',
-  'without (?:the need for )?(?:visa )?sponsorship',
-  'unable to (?:offer|provide) (?:visa )?sponsorship',
-  'sponsorship is not (?:available|offered|provided)',
+/** Work-authorisation demands: denials that never say "sponsor" at all. */
+const NO_AUTHORISATION = new RegExp([
   'must (?:be |already )?(?:be )?(?:legally )?(?:authori[sz]ed|eligible) to work',
   'must have (?:the )?(?:existing |valid |permanent )?right to work',
   'existing (?:and valid )?work (?:authori[sz]ation|permit|rights?)',
   'legally authori[sz]ed to work in',
-  'citizens? or permanent resident',
+  'citizens?,? (?:or )?(?:a )?permanent residents?',
+  'must (?:be|have)[^.]{0,60}\\b(?:an? )?(?:valid|existing) work permit',
   'security clearance',
 ].join('|'), 'i');
 
-/** Postings that explicitly welcome it. */
+/**
+ * "Sponsor" on its own is not about visas: "we sponsor local hackathons",
+ * "conference sponsorship is available". A sentence using the word only
+ * counts when it also names a visa, work permit or immigration, or speaks of
+ * job, employment or work sponsorship, or of sponsorship for this role.
+ */
+const SPONSOR_WORD = /\bsponsor/i;
+const VISA_CONTEXT = new RegExp('\\b(?:' + [
+  'visas?', 'work permits?', 'immigration', 'h-?1b', 'work authori[sz]ation', 'employment authori[sz]ation',
+  'right to work', 'employment pass', 'blue card', 'green card', 'skilled worker',
+  '(?:job|employment|work) sponsorship',
+  '(?:this|the) (?:role|position|job|vacancy|opportunity)',
+  // The standard US wording, often cut off after "U.S." by the sentence split.
+  'now or in the future',
+].join('|') + ')\\b', 'i');
+
+/**
+ * Payments postings: "BIN sponsorship ... (Visa, Mastercard)" is the card
+ * network, not a visa. Such a sentence says nothing about the candidate.
+ */
+const CARD_TALK = /\b(?:mastercard|amex|american express|unionpay|card (?:networks?|schemes?|issuing|issuers?|programs?)|BIN sponsor\w*)\b|\bBIN\b/i;
+
+/** Sponsorship ruled out (only read in a sentence that passes VISA_CONTEXT). */
+const NO_SPONSORSHIP = new RegExp([
+  'not (?:be )?(?:able|in a position) to (?:offer |provide )?(?:visa |job |employment |work )?sponsor',
+  "(?:cannot|can ?not|can't|won't|will not|unable to|do(?:es)? not|don't|doesn't) (?:currently |presently )?(?:offer|provide|support|sponsor)[^.]{0,40}(?:sponsor|visa|immigration|work permit)",
+  'no (?:visa |job |employment |work )?sponsorship',
+  'without (?:the need for )?(?:visa |job |employment |work )?sponsorship',
+  'sponsorship (?:is )?not (?:available|offered|provided|possible)',
+  'not eligible for (?:visa |job |employment |work )?sponsorship',
+].join('|'), 'i');
+
+/** Sponsorship offered: every phrase names the visa, permit or job. */
 const YES_SPONSORSHIP = new RegExp([
-  'visa sponsorship (?:is )?(?:available|provided|offered)',
-  '(?:we|company) (?:can |will |happily )?sponsor',
-  'sponsorship (?:is )?available',
-  'relocation (?:and visa |support|assistance|package)',
-  'visa (?:and relocation )?support',
-  'skilled worker visa',
+  'visa (?:sponsorship|assistance|support|help|processing)',
+  '(?:job|employment|work|immigration) sponsorship',
+  'immigration (?:support|assistance|help)',
   'work permit (?:support|assistance|sponsorship)',
-  'we support(?: your)? relocation',
-  'open to international (?:candidates|applicants)',
+  'relocation (?:and|&) visa',
+  'visa (?:and|&) relocation (?:support|assistance|help|package)',
+  'skilled worker visa',
+  'sponsor(?:ship)?\\b[^.]{0,40}\\b(?:visas?|work permits?|h-?1b|work authori[sz]ation|employment pass|blue card)',
+  '(?:visas?|work permits?|h-?1b|blue card|employment pass)[^.]{0,40}\\bsponsor',
+  'sponsorship (?:is )?(?:available|provided|offered)',
+  '(?:we|company|employer)[^.]{0,20}\\b(?:can|will|happily|are able to) sponsor',
 ].join('|'), 'i');
 
 /** Negation anywhere in the same sentence flips an apparent offer. */
 const NEGATION = /\b(?:not|no|non|never|unable|cannot|can't|won't|isn't|aren't|doesn't|don't|without|unfortunately|excluded|ineligible)\b/i;
 
 /** Terms that make a sentence about sponsorship at all. */
-const SPONSOR_TOPIC = /\b(?:sponsor\w*|visa|work permit|relocation|right to work|work authori[sz]ation)\b/i;
+const SPONSOR_TOPIC = /\b(?:sponsor\w*|visas?|work permits?|immigration|h-?1b)\b/i;
 
 /**
  * Returns 'offered' | 'denied' | 'unknown'.
@@ -1317,9 +1347,12 @@ export function sponsorshipSignal(description = '') {
   let denied = false;
 
   for (const sentence of description.split(/(?<=[.!?\n])\s+/)) {
-    // Denial patterns are specific enough to stand alone, and some ("must be
-    // legally authorized to work", "security clearance") never mention
-    // sponsorship by name -- so they must not be gated on the topic test.
+    // These never mention sponsorship by name, so no topic test applies.
+    if (NO_AUTHORISATION.test(sentence)) { denied = true; continue; }
+
+    // The bare word "sponsor" is not enough, for an offer or a denial.
+    if (CARD_TALK.test(sentence)) continue;
+    if (SPONSOR_WORD.test(sentence) && !VISA_CONTEXT.test(sentence)) continue;
     if (NO_SPONSORSHIP.test(sentence)) { denied = true; continue; }
 
     // An offer phrase only counts inside a sentence that is actually about
