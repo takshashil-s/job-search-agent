@@ -9,7 +9,7 @@ const t = suite('nightly workflow: step order');
 const yml = readFileSync('.github/workflows/discover.yml', 'utf8');
 const steps = [...yml.matchAll(/^ {6}- (?:name: (.+)|uses: (.+))$/gm)].map((m) => ({ text: (m[1] ?? m[2]).trim(), at: m.index }));
 const find = (re) => steps.find((s) => re.test(s.text));
-const saves = [...yml.matchAll(/uses: actions\/cache\/save@v\d+[\s\S]*?key: (.+)/g)].map((m) => ({ key: m[1].trim(), at: m.index }));
+const saves = [...yml.matchAll(/uses: actions\/cache\/save@\S+[\s\S]*?key: (.+)/g)].map((m) => ({ key: m[1].trim(), at: m.index }));
 
 const email = find(/^Email digest$/);
 const rank = find(/^Rank and hydrate/);

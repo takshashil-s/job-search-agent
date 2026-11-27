@@ -318,8 +318,9 @@ Four pages behind one token: **Tracker** (/), **Analytics** (/analytics),
   refuse). Each card shows both dates.
 - **Profile** reads a resume and expectations, and holds every setting,
   including Advanced → Posting languages.
-- **About** shows the deployed template version and checks GitHub for newer
-  ones; with one-click updates set up, **Update now** installs them.
+- **About** shows the deployed template release and checks GitHub for newer
+  ones, linking each to its release notes; with one-click updates set up,
+  **Update now** installs them.
 
 All four wear one frame, built in `dashboard/src/shell.js`: a rounded panel
 on a grey canvas, a fixed sidebar, a top bar carrying the page title, the
@@ -790,6 +791,34 @@ want them recomputed against new criteria.
 
 > `profile.json` lives **only on your machine**. The `PROFILE_JSON` repository
 > secret doubles as your backup.
+
+---
+
+## Releases (template maintainer)
+
+Copies install **releases**, never work in progress on `main`. Merging to
+`main` ships nothing. A release is a `vX.Y.Z` tag, and every way of updating
+takes the newest one: the Monday `template-update.yml` pull request,
+`npm run update`, and About → **Update now**. Until the first release exists
+they fall back to `main`.
+
+To publish one, in the browser:
+
+1. **Actions** → **Release** → **Run workflow** (branch `main`).
+2. Pick what kind of change it is, then **Run workflow**:
+
+   | Change | Example | When |
+   |---|---|---|
+   | `fix` | v1.2.3 → v1.2.4 | bug fixes only |
+   | `feature` | v1.2.3 → v1.3.0 | something new |
+   | `breaking` | v1.2.3 → v2.0.0 | copy owners must do something by hand |
+
+The workflow runs the tests, works out the number (the first release is
+v1.0.0), and publishes the release with notes listing the pull requests
+merged since the last one. Edit the notes on the Releases page afterwards if
+you want to. Pre-release tags (`v2.0.0-beta`) are never offered to copies.
+
+`release.yml` reaches every copy with updates, but only runs in the template.
 
 ---
 

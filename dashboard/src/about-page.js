@@ -6,7 +6,7 @@ export const TEMPLATE_REPO = 'takshashil-s/job-search-agent';
 /**
  * About: which template version this dashboard runs, who made it, and
  * updates. The browser asks GitHub's public API for the latest template
- * commit itself (each visitor has their own rate allowance, which a shared
+ * release (or, before the first release, the latest commit on main) itself (each visitor has their own rate allowance, which a shared
  * Worker IP would not). "Update now" asks the Worker to start the repo's
  * Update now workflow, then reloads once the redeployed dashboard reports a
  * newer TEMPLATE_SHA.
@@ -102,15 +102,19 @@ async function api(path,opts={}){
   if(!r.ok) throw new Error(j.error||('HTTP '+r.status));
   return j;
 }
-async function gh(path){
+async function gh(path,missingOk){
   const r=await fetch('https://api.github.com/repos/'+TEMPLATE+path,{headers:{accept:'application/vnd.github+json'}});
+  if(missingOk&&r.status===404) return null;
   if(r.status===403||r.status===429) throw new Error('GitHub is limiting update checks from this network for now. Try again in an hour.');
   if(!r.ok) throw new Error('GitHub answered '+r.status+'.');
   return r.json();
 }
 
 function facts(){
-  $('ver').innerHTML=about.templateSha
+  $('ver').innerHTML=about.templateVersion
+    ? link('https://github.com/'+TEMPLATE+'/releases/tag/'+about.templateVersion,about.templateVersion)
+      +' · '+link('https://github.com/'+TEMPLATE+'/commit/'+about.templateSha,short(about.templateSha))
+    : about.templateSha
     ? 'Template '+link('https://github.com/'+TEMPLATE+'/commit/'+about.templateSha,short(about.templateSha))
     : 'Not recorded yet <span class="hint">(run <code>npm run update</code> once)</span>';
   $('deployed').textContent=day(about.deployedAt)||'Unknown';
@@ -119,32 +123,68 @@ function facts(){
     : 'Unknown';
 }
 
+function unknownVersion(latestLine){
+  setStatus('Version unknown.');
+  $('result').innerHTML='<p class="hint">This dashboard does not know which template version it runs yet. Run <code>npm run update</code> in your project folder once; it brings you up to date and records the version, and from then on this page can compare. '+latestLine+'</p>';
+}
+
+// Copies install releases, so a release is what this page offers. Before the
+// template's first release, updates come from its main branch, commit by commit.
 async function check(){
   const btn=$('check'); btn.disabled=true; $('result').innerHTML=''; setStatus('Checking…');
   try{
-    const latest=await gh('/commits/main');
-    const latestLine='Latest template: '+link(latest.html_url,short(latest.sha))+' ('+day(latest.commit.committer.date)+').';
-    if(!about.templateSha){
-      setStatus('Version unknown.');
-      $('result').innerHTML='<p class="hint">This dashboard does not know which template version it runs yet. Run <code>npm run update</code> in your project folder once; it brings you up to date and records the version, and from then on this page can compare. '+latestLine+'</p>';
-      return;
-    }
-    if(latest.sha===about.templateSha){ setStatus('You are up to date. '+latestLine,'ok'); return; }
-    const cmp=await gh('/compare/'+about.templateSha+'...main');
-    if(!cmp.ahead_by){ setStatus('You are up to date. '+latestLine,'ok'); return; }
-    const items=cmp.commits.slice().reverse().slice(0,12).map(c=>'<li><span>'+esc(c.commit.message.split('\n')[0])
-      +'</span><span class="when">'+esc(day(c.commit.committer.date))+'</span></li>').join('');
-    setStatus(cmp.ahead_by+' update'+(cmp.ahead_by===1?'':'s')+' available.');
-    $('result').innerHTML='<p class="head">What is new</p><ul class="ups">'+items+'</ul>'
-      +(cmp.ahead_by>12?'<p class="hint">…and '+(cmp.ahead_by-12)+' more. '+link(cmp.html_url,'See them all on GitHub')+'.</p>':'')
-      +(about.oneClick
-        ? '<div class="row"><button class="btn" id="update">'+ico('refresh')+'Update now</button>'
-          +'<span class="hint">About 5 minutes. Your settings are kept, and nothing changes unless the tests pass.</span></div>'
-        : '<p class="hint">To install: run <code>npm run update</code> in your project folder. '
-          +'To update from this page with one click instead, run <code>npm run setup</code> again and choose one-click updates.</p>');
-    if(about.oneClick) $('update').onclick=updateNow;
+    const rel=await gh('/releases/latest',true);
+    if(rel) await checkRelease(rel); else await checkMain();
   }catch(e){ setStatus(esc(e.message),'err'); }
   finally{ btn.disabled=false; }
+}
+
+async function checkRelease(rel){
+  const name=r=>r.name||r.tag_name;
+  const latestLine='Latest release: '+link(rel.html_url,name(rel))+' ('+day(rel.published_at)+').';
+  if(!about.templateSha) return unknownVersion(latestLine);
+  if(about.templateVersion===rel.tag_name){ setStatus('You are up to date. '+latestLine,'ok'); return; }
+  const cmp=await gh('/compare/'+about.templateSha+'...'+encodeURIComponent(rel.tag_name));
+  if(!cmp.ahead_by){ setStatus('You are up to date. '+latestLine,'ok'); return; }
+  // Every release newer than this one, newest first. A copy that last updated
+  // from main has no release to count from, so it is offered the latest.
+  let newer=[rel];
+  if(about.templateVersion){
+    newer=[];
+    for(const r of await gh('/releases?per_page=30')){
+      if(r.draft||r.prerelease) continue;
+      if(r.tag_name===about.templateVersion) break;
+      newer.push(r);
+    }
+  }
+  const items=newer.slice(0,12).map(r=>'<li><span>'+link(r.html_url,name(r))
+    +'</span><span class="when">'+esc(day(r.published_at))+'</span></li>').join('');
+  setStatus(rel.tag_name+' is available.');
+  offer(items,newer.length>12?'<p class="hint">…and '+(newer.length-12)+' more. '+link('https://github.com/'+TEMPLATE+'/releases','See every release')+'.</p>':'');
+}
+
+async function checkMain(){
+  const latest=await gh('/commits/main');
+  const latestLine='Latest template: '+link(latest.html_url,short(latest.sha))+' ('+day(latest.commit.committer.date)+').';
+  if(!about.templateSha) return unknownVersion(latestLine);
+  if(latest.sha===about.templateSha){ setStatus('You are up to date. '+latestLine,'ok'); return; }
+  const cmp=await gh('/compare/'+about.templateSha+'...main');
+  if(!cmp.ahead_by){ setStatus('You are up to date. '+latestLine,'ok'); return; }
+  const items=cmp.commits.slice().reverse().slice(0,12).map(c=>'<li><span>'+esc(c.commit.message.split('\n')[0])
+    +'</span><span class="when">'+esc(day(c.commit.committer.date))+'</span></li>').join('');
+  setStatus(cmp.ahead_by+' update'+(cmp.ahead_by===1?'':'s')+' available.');
+  offer(items,cmp.ahead_by>12?'<p class="hint">…and '+(cmp.ahead_by-12)+' more. '+link(cmp.html_url,'See them all on GitHub')+'.</p>':'');
+}
+
+function offer(items,more){
+  $('result').innerHTML='<p class="head">What is new</p><ul class="ups">'+items+'</ul>'
+    +more
+    +(about.oneClick
+      ? '<div class="row"><button class="btn" id="update">'+ico('refresh')+'Update now</button>'
+        +'<span class="hint">About 5 minutes. Your settings are kept, and nothing changes unless the tests pass.</span></div>'
+      : '<p class="hint">To install: run <code>npm run update</code> in your project folder. '
+        +'To update from this page with one click instead, run <code>npm run setup</code> again and choose one-click updates.</p>');
+  if(about.oneClick) $('update').onclick=updateNow;
 }
 
 async function updateNow(){
