@@ -17,6 +17,12 @@ try {
   t.eq('outside a repository, only the time', deployVars(dir, now), { DEPLOYED_AT: '2026-11-27T10:00:00.000Z' });
   writeFileSync(join(dir, '.template-version'), JSON.stringify({ sha: 'abcdef1234567890abcdef1234567890abcdef12' }));
   t.is('the template version comes from .template-version', deployVars(dir, now).TEMPLATE_SHA, 'abcdef1234567890abcdef1234567890abcdef12');
+  writeFileSync(join(dir, '.template-version'), JSON.stringify({ sha: 'abcdef1234567890abcdef1234567890abcdef12', version: 'v1.3.0' }));
+  t.is('and the release it came from', deployVars(dir, now).TEMPLATE_VERSION, 'v1.3.0');
+  writeFileSync(join(dir, '.template-version'), JSON.stringify({ sha: 'abcdef1234567890abcdef1234567890abcdef12', version: 'v1; rm -rf /' }));
+  t.is('a version that is not vX.Y.Z is ignored', deployVars(dir, now).TEMPLATE_VERSION, undefined);
+  writeFileSync(join(dir, '.template-version'), JSON.stringify({ sha: 'abcdef1234567890abcdef1234567890abcdef12', version: null }));
+  t.is('a copy updated from main has no release', deployVars(dir, now).TEMPLATE_VERSION, undefined);
   writeFileSync(join(dir, '.template-version'), JSON.stringify({ sha: 'not a sha; rm -rf /' }));
   t.is('anything that is not a commit id is ignored', deployVars(dir, now).TEMPLATE_SHA, undefined);
   writeFileSync(join(dir, '.template-version'), '{broken');

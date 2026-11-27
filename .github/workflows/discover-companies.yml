@@ -28,13 +28,16 @@ env:
 
 jobs:
   resolve:
+    # The template has no candidate. Its main branch is also protected, so the
+    # commit below could not land there anyway.
+    if: github.repository != 'takshashil-s/job-search-agent'
     runs-on: ubuntu-latest
     timeout-minutes: 60
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '22'
           cache: npm
@@ -43,7 +46,7 @@ jobs:
       # keeps the weekly run cheap: only names never probed before cost
       # anything. Without it every run would re-probe every seeded company.
       - name: Restore tenant cache
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: data
           key: job-agent-data-${{ github.run_id }}
@@ -68,10 +71,14 @@ jobs:
             echo "No profile available; only enterprise-seed.json names will be resolved."
           fi
 
+      # The input goes through env, never ${{ }} inside run: an interpolated
+      # value is pasted into the script before the shell parses it.
       - name: Resolve company names to live boards
+        env:
+          GROUP: ${{ github.event.inputs.group }}
         run: |
-          if [ -n "${{ github.event.inputs.group }}" ]; then
-            node src/discover-companies.js --group "${{ github.event.inputs.group }}"
+          if [ -n "$GROUP" ]; then
+            node src/discover-companies.js --group "$GROUP"
           else
             node src/discover-companies.js
           fi

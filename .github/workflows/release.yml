@@ -1,0 +1,85 @@
+name: Release
+
+# Publishes a new version of the template for every copy to install. Copies
+# never take work in progress on main, only releases: their Monday
+# template-update pull request, `npm run update` and About -> Update now all
+# install the newest one.
+#
+# To release: Actions -> Release -> Run workflow, pick what kind of change it
+# is, and run. The version number and release notes are worked out for you:
+#   fix       v1.2.3 -> v1.2.4   bug fixes only
+#   feature   v1.2.3 -> v1.3.0   something new
+#   breaking  v1.2.3 -> v2.0.0   a copy owner must do something by hand
+# The first release is v1.0.0 whichever you pick. The notes list the pull
+# requests merged since the previous release.
+on:
+  workflow_dispatch:
+    inputs:
+      change:
+        description: 'What kind of change is this release?'
+        type: choice
+        required: true
+        default: feature
+        options:
+          - fix
+          - feature
+          - breaking
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  ONNXRUNTIME_NODE_INSTALL: skip
+
+jobs:
+  release:
+    # Only the template releases, and only from main. Copies receive this
+    # file with every update; there it does nothing.
+    if: github.repository == 'takshashil-s/job-search-agent' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+          cache: npm
+
+      - run: npm ci
+
+      # Every copy tests an update before applying it, but a release that
+      # fails here should never be offered to them at all.
+      - run: npm test
+
+      - name: Work out the version
+        id: version
+        env:
+          CHANGE: ${{ inputs.change }}
+        run: |
+          git ls-remote --tags --refs origin > "$RUNNER_TEMP/tags.txt"
+          next=$(node --input-type=module -e "
+            import { readFileSync } from 'node:fs';
+            import { latestRelease, nextVersion } from './scripts/update-lib.mjs';
+            const tags = readFileSync(process.env.RUNNER_TEMP + '/tags.txt', 'utf8');
+            console.log(nextVersion(latestRelease(tags), process.env.CHANGE));
+          ")
+          echo "next=$next" >> "$GITHUB_OUTPUT"
+          echo "Releasing $next"
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NEXT: ${{ steps.version.outputs.next }}
+        run: |
+          gh release create "$NEXT" --target "$GITHUB_SHA" --title "$NEXT" --generate-notes
+          {
+            echo "### Released $NEXT"
+            echo ''
+            echo "Copies get it on their next Monday update pull request, or straight away with About → Update now."
+            echo "https://github.com/$GITHUB_REPOSITORY/releases/tag/$NEXT"
+          } >> "$GITHUB_STEP_SUMMARY"

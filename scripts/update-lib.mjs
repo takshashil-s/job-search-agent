@@ -76,14 +76,50 @@ export function planUpdate({ template, local, previous = [], ci = false }) {
   return { writes, removes, skipped };
 }
 
+/**
+ * A release: a tag like v1.2.3, published by the template's Release workflow.
+ * Copies install the newest release, never work in progress on main. A
+ * pre-release tag (v1.3.0-beta) does not match, so it is never offered.
+ */
+export const VERSION_RE = /^v(\d+)\.(\d+)\.(\d+)$/;
+const versionParts = (v) => VERSION_RE.exec(v ?? '')?.slice(1).map(Number) ?? null;
+
+export function compareVersions(a, b) {
+  const x = versionParts(a); const y = versionParts(b);
+  for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] - y[i];
+  return 0;
+}
+
+/** The newest release tag in `git ls-remote --tags --refs` output; null before the first release. */
+export function latestRelease(lsRemote) {
+  const tags = String(lsRemote ?? '').split('\n')
+    .map((line) => line.split('\t')[1]?.trim().replace(/^refs\/tags\//, ''))
+    .filter((tag) => VERSION_RE.test(tag ?? ''));
+  return tags.sort(compareVersions).at(-1) ?? null;
+}
+
+/** The release after `current` for a fix, a feature or a breaking change. The first release is v1.0.0. */
+export function nextVersion(current, change) {
+  if (!['fix', 'feature', 'breaking'].includes(change)) throw new Error(`Unknown change "${change}": use fix, feature or breaking.`);
+  const p = versionParts(current);
+  if (!p) return 'v1.0.0';
+  const [major, minor, patch] = p;
+  if (change === 'breaking') return `v${major + 1}.0.0`;
+  if (change === 'feature') return `v${major}.${minor + 1}.0`;
+  return `v${major}.${minor}.${patch + 1}`;
+}
+
 /** "owner/name" of a GitHub remote URL. */
 export const repoOf = (url) => String(url ?? '').trim().match(/github\.com[:/](.+?)(?:\.git)?\/?$/)?.[1] ?? null;
 
 /** The pull request / issue text for the weekly workflow. */
-export function summary({ sha, writes, removes, skipped }) {
+export function summary({ sha, version = null, writes, removes, skipped }) {
   const list = (xs) => xs.map((p) => `- \`${p}\``).join('\n');
+  const notes = `https://github.com/${TEMPLATE}/releases/tag/${version}`;
   return [
-    `Updates this copy to the latest [job-search-agent template](https://github.com/${TEMPLATE}/commit/${sha}) (\`${sha.slice(0, 7)}\`).`,
+    version
+      ? `Updates this copy to job-search-agent [${version}](${notes}) (\`${sha.slice(0, 7)}\`). [Read what is new in the release notes](${notes}).`
+      : `Updates this copy to the latest [job-search-agent template](https://github.com/${TEMPLATE}/commit/${sha}) (\`${sha.slice(0, 7)}\`).`,
     '',
     'The tests pass with these changes.',
     '',

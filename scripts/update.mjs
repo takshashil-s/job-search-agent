@@ -1,5 +1,7 @@
 /**
  * npm run update -- bring this copy up to date with the job-search-agent template.
+ * It installs the template's newest release (a vX.Y.Z tag), or its main branch
+ * while the template has no release yet.
  *
  *   npm run update               download, keep your settings, test, commit, push, redeploy
  *   npm run update -- --check    only say whether an update is available
@@ -16,7 +18,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync, appendFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { TEMPLATE, VERSION_FILE, planUpdate, repoOf, summary } from './update-lib.mjs';
+import { TEMPLATE, VERSION_FILE, latestRelease, planUpdate, repoOf, summary } from './update-lib.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 process.chdir(ROOT);
@@ -48,22 +50,29 @@ if (!CI) {
   try { git('pull', '--rebase', '-q'); } catch (e) { stop(`Could not get the latest from your repository first: ${e.stderr || e.message}`); }
 }
 
-say(`Fetching the latest ${TEMPLATE}...`);
-try { git('fetch', '--depth', '1', '-q', `https://github.com/${TEMPLATE}.git`, 'main'); } catch (e) { stop(`Could not download the template: ${e.stderr || e.message}`); }
-const sha = git('rev-parse', 'FETCH_HEAD');
-const files = git('ls-tree', '-r', '--name-only', 'FETCH_HEAD').split('\n').filter(Boolean);
+// The newest release, never work in progress on main. Until the template has
+// published its first release there is nothing else to take, so main it is.
+const SOURCE = `https://github.com/${TEMPLATE}.git`;
+let release = null;
+try { release = latestRelease(git('ls-remote', '--tags', '--refs', SOURCE)); } catch (e) { stop(`Could not reach the template: ${e.stderr || e.message}`); }
+say(release ? `Fetching ${TEMPLATE} ${release}...` : `Fetching the latest ${TEMPLATE} (it has no release yet, so its main branch)...`);
+try { git('fetch', '--depth', '1', '-q', SOURCE, release ? `refs/tags/${release}` : 'main'); } catch (e) { stop(`Could not download the template: ${e.stderr || e.message}`); }
+// ^{commit}: a tag may be an annotated tag object rather than the commit itself.
+const sha = git('rev-parse', 'FETCH_HEAD^{commit}');
+const label = release ?? sha.slice(0, 7);
+const files = git('ls-tree', '-r', '--name-only', sha).split('\n').filter(Boolean);
 const template = new Map(files.map((p) => [p, gitBuf('show', `${sha}:${p}`)]));
 
 const previous = existsSync(VERSION_FILE) ? JSON.parse(readFileSync(VERSION_FILE, 'utf8')) : null;
 const local = (p) => (existsSync(p) ? readFileSync(p) : null);
 const { writes, removes, skipped } = planUpdate({ template, local, previous: previous?.files ?? [], ci: CI && !WORKFLOWS });
-const versionText = `${JSON.stringify({ template: TEMPLATE, sha, updatedAt: new Date().toISOString(), files }, null, 2)}\n`;
-const versionChanged = previous?.sha !== sha;
+const versionText = `${JSON.stringify({ template: TEMPLATE, version: release, sha, updatedAt: new Date().toISOString(), files }, null, 2)}\n`;
+const versionChanged = previous?.sha !== sha || (previous?.version ?? null) !== release;
 
 if (!writes.size && !removes.length) {
-  say(`Already up to date with ${TEMPLATE} (${sha.slice(0, 7)}).`);
+  say(`Already up to date with ${TEMPLATE} (${label}).`);
   if (CI && process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, 'changed=false\n');
-  if (versionChanged && !CI) { writeFileSync(VERSION_FILE, versionText); git('add', VERSION_FILE); git('commit', '-q', '-m', `Record the job-search-agent template version (${sha.slice(0, 7)})`); git('push', '-q'); }
+  if (versionChanged && !CI) { writeFileSync(VERSION_FILE, versionText); git('add', VERSION_FILE); git('commit', '-q', '-m', `Record the job-search-agent template version (${label})`); git('push', '-q'); }
   process.exit(0);
 }
 
@@ -91,10 +100,10 @@ say('Running the tests...');
 const t = runTests();
 const testsPassed = t.status === 0;
 if (CI) {
-  const short = sha.slice(0, 7);
-  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `changed=true\nshort=${short}\ntests=${testsPassed ? 'pass' : 'fail'}\n`);
+  // `short` names the update in the workflows' commit and pull request titles.
+  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `changed=true\nshort=${label}\ntests=${testsPassed ? 'pass' : 'fail'}\n`);
   const out = arg('summary');
-  if (out) writeFileSync(out, summary({ sha, writes: [...writes.keys()], removes, skipped, testsPassed }));
+  if (out) writeFileSync(out, summary({ sha, version: release, writes: [...writes.keys()], removes, skipped, testsPassed }));
   say(testsPassed ? 'Tests pass.' : 'Tests FAILED; no pull request will be opened.');
   process.exit(0);
 }
@@ -107,10 +116,11 @@ if (!testsPassed) {
 
 git('add', '-A');
 try {
-  execFileSync('git', ['commit', '-q', '-m', `Update from the job-search-agent template (${sha.slice(0, 7)})`], { stdio: 'pipe' });
+  execFileSync('git', ['commit', '-q', '-m', `Update from the job-search-agent template (${label})`], { stdio: 'pipe' });
   git('push', '-q');
 } catch (e) { stop(`The update is in place and tested, but committing or pushing failed: ${e.stderr || e.message}`); }
-say(`✓ Updated to ${TEMPLATE} ${sha.slice(0, 7)} and pushed. The nightly run uses it from tonight.`);
+say(`✓ Updated to ${TEMPLATE} ${label} and pushed. The nightly run uses it from tonight.`);
+if (release) say(`  What is new: https://github.com/${TEMPLATE}/releases/tag/${release}`);
 
 const dashboardChanged = [...writes.keys(), ...removes].some((p) => p.startsWith('dashboard/'));
 if (dashboardChanged && !has('no-deploy')) {
