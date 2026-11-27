@@ -580,7 +580,9 @@ No greeting, no sign-off. If it asks for a number or a yes/no, give just that.`;
 
       return json({ error: 'not found' }, 404);
     } catch (err) {
-      return json({ error: String(err && err.message || err) }, 500);
+      // Database errors can carry SQL and table names; keep those in the logs.
+      console.error(err);
+      return json({ error: 'The dashboard hit an unexpected error. Its details are in the Cloudflare Worker logs.' }, 500);
     }
   },
 };

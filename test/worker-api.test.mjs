@@ -384,7 +384,9 @@ t.is('an unknown API route is 404', (await call('/api/nope')).status, 404);
   const broken = { DASH_TOKEN: TOKEN, DB: { prepare() { throw new Error('D1 exploded'); } } };
   const res = await call('/api/roles', { e: broken });
   t.is('a database error is a 500', res.status, 500);
-  t.is('with the message, not a stack', (await res.json()).error, 'D1 exploded');
+  const msg = (await res.json()).error;
+  t.ok('with a plain message', /unexpected error/.test(msg));
+  t.ok('and no internal detail', !/D1 exploded/.test(msg));
 }
 
 t.done();

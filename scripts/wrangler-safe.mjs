@@ -41,7 +41,13 @@ if (!whoamiOnly && !/^[0-9a-f]{32}$/.test(pinned)) {
 
 // On Windows npx is a .cmd and needs a shell; one quoted command line keeps
 // Node from warning about shell + separate arguments.
-const quote = (a) => (/^[\w./:=@-]+$/.test(a) ? a : `"${a.replace(/"/g, '\\"')}"`);
+const quote = (a) => {
+  if (/^[\w./:=@-]+$/.test(a)) return a;
+  // Only this project's own arguments pass through here; refuse any that
+  // cmd.exe could reinterpret rather than trying to escape them.
+  if (/["%!^&|<>\r\n\\]/.test(a)) throw new Error(`Refusing to pass ${JSON.stringify(a)} through the Windows shell.`);
+  return `"${a}"`;
+};
 const WIN = process.platform === 'win32';
 const run = (a, capture) => spawnSync(WIN ? [npx, ...WRANGLER, ...a].map(quote).join(' ') : npx,
   WIN ? [] : [...WRANGLER, ...a], {
