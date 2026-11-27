@@ -725,7 +725,7 @@ function stamp(iso){
 async function load(){
   const d=await api('/api/config');
   if(!d.profile){
-    toast('No profile on the dashboard yet — run npm run sync to upload the one on your machine.','err',9000);
+    toast('No profile yet: drop in your resume and write what you want under "Start here".','info',9000);
     profile={}; fill({}); stamp(null); return;
   }
   profile=d.profile; fill(profile); stamp(d.updatedAt);

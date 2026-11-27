@@ -94,6 +94,15 @@ export const TOKENS = String.raw`
 
 export const BASE = String.raw`
 *{box-sizing:border-box}
+/* Thin, quiet scrollbars in the theme's own colours: the content column
+   scrolls inside the frame, and Windows' default grey bar shouted. Still a
+   real scrollbar, so it can be dragged. Firefox and Chrome 121+ read the
+   first rule; older WebKit and Safari the ::-webkit ones. */
+*{scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
+*::-webkit-scrollbar{width:10px;height:10px}
+*::-webkit-scrollbar-track{background:transparent}
+*::-webkit-scrollbar-thumb{background:var(--line2);border-radius:10px;border:3px solid transparent;background-clip:padding-box}
+*::-webkit-scrollbar-thumb:hover{background-color:var(--faint)}
 /* An author display rule beats the UA stylesheet's [hidden]{display:none},
    which once left a modal open with every close handler doing nothing. */
 [hidden]{display:none!important}
