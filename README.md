@@ -110,6 +110,9 @@ except security reports is public, so never post keys, tokens, app passwords,
 your `.env` file, your dashboard password, your resume or your profile.
 Replace them with `xxx`.
 
+Want to help build it? See [CONTRIBUTING.md](CONTRIBUTING.md). Everyone taking
+part follows the [code of conduct](CODE_OF_CONDUCT.md).
+
 ## Licence and credit
 
 Created by **Takshashil Shambharkar**. Licensed under the
