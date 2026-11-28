@@ -34,7 +34,7 @@ It runs entirely on your own free accounts and never applies for you.
   same from your computer or GitHub.
 
 ```
-NIGHTLY (GitHub Actions, 01:37 UTC)     ON DEMAND (your machine)
+NIGHTLY (GitHub Actions, 22:37 UTC)     ON DEMAND (your machine)
 discover → rank → score → email      →  track in the dashboard, apply
 no browser, no PII, no session           headed Chrome, your data stays local
 ```

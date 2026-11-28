@@ -84,7 +84,7 @@ By hand:
 | Tests | 52 files, 1,619 checks (`npm test`, every commit via the pre-commit hook, and CI) |
 | Ranking model | `multilingual-e5-small` by default; `all-MiniLM-L6-v2` with Posting languages: English only |
 | Sponsor registers | UK, Ireland, Canada, Netherlands, Denmark, refreshed weekly by the nightly |
-| Nightly CI | 01:37 UTC, backstop 03:37 |
+| Nightly CI | 22:37 UTC, backstop 00:37 (GitHub often starts them hours late) |
 | Weekly CI | Sat 20:23 UTC — company discovery |
 | Dashboard | Cloudflare Worker `job-search-agent` + D1 `job-search-agent`; pages Tracker, Analytics, Profile, About |
 | Updates | `npm run update`, weekly `template-update.yml` pull request, About → Update now (`update-now.yml`); all install the newest `vX.Y.Z` release, published by `release.yml` (Actions → Release) |
@@ -202,7 +202,10 @@ nightly re-sync cannot wipe what you marked.
 
 **Scheduled runs are not guaranteed.** GitHub drops them on the free tier;
 `0 2` was dropped on its first night. Both schedules use odd-minute offsets,
-and the nightly has a 03:37 backstop. The backstop cannot double-email: the
+and the nightly has a backstop two hours later, which a gate job ends in
+seconds when another run's `discover` job succeeded in the last 10 hours
+(skipped runs don't count: they also end as "success"). Delays of 8-9 hours
+were seen, hence the early 22:37 UTC default. The backstop cannot double-email: the
 cutoff is the later of the `--new-since` window and `meta.last_email_at`,
 which is written only after a confirmed send.
 

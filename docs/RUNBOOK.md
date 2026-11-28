@@ -18,7 +18,7 @@ flowchart TD
   G -.->|nightly from here| C
 ```
 
-After the first pass, the nightly workflow runs steps C–F for you at 01:37 UTC
+After the first pass, the nightly workflow runs steps C–F for you at 22:37 UTC
 and you only do F and G.
 
 ---
@@ -674,7 +674,7 @@ are scored first on a later night. The log marks roles Groq answered with
 
 ## Nightly automation
 
-Runs at **01:37 UTC**, with a 03:37 UTC backstop (edit the crons in `.github/workflows/discover.yml` to suit the candidate's timezone). Required secrets:
+Runs at **22:37 UTC**, with a 00:37 UTC backstop (edit the crons in `.github/workflows/discover.yml` to suit the candidate's timezone). Required secrets:
 
 | Secret | Value |
 |---|---|
@@ -704,12 +704,22 @@ best-effort: delayed under load, and sometimes dropped entirely. The original
 `0 2` was dropped outright on its first night. The top of the hour is the most
 contended minute on shared runners, so both schedules sit on odd offsets.
 
-The 03:37 backstop covers a dropped primary. A small **gate** job runs first:
-if another run succeeded in the last 12 hours, the backstop ends there, in
-seconds, rather than repeating discovery. It never names a cron, so shifting
-both schedules keeps it working, and runs started by hand always go ahead. It
-would not send a second email anyway: the cutoff is the later of the
-`--new-since` window and the last successful send.
+**Delays can be hours.** One copy's 01:37 UTC run started at 10:06 and its
+03:37 run at 13:02, so the "morning" email arrived mid-afternoon. That is why
+the defaults are now 22:37 and 00:37 UTC: on time, the email comes late
+evening in Europe; hours late, still by morning in Europe and Asia. Pick times
+well before the morning you want it, keeping the two crons two hours apart.
+
+The 00:37 backstop covers a dropped primary. A small **gate** job runs first:
+if the search itself succeeded in another run in the last 10 hours, the
+backstop ends there, in seconds, rather than repeating discovery. Only a run
+whose `discover` job succeeded counts: a run the gate skipped also ends as
+"success", and counting those once let a late, skipped backstop skip the next
+night's runs as well. The gate never names a cron, so shifting both schedules
+keeps it working; runs started by hand always go ahead, and so does every run
+if GitHub's API cannot be reached. It would not send a second email anyway:
+the cutoff is the later of the `--new-since` window and the last successful
+send.
 
 **Silence is not always failure.** No email means no new roles. The reliable
 check is the Actions tab:
@@ -729,7 +739,7 @@ gh run list --limit 5
 
 | When | What |
 |---|---|
-| Nightly, 01:37 UTC (backstop 03:37) | tests, discover, rank, hydrate, LLM score, sync pull, digest, sync push, email |
+| Nightly, 22:37 UTC (backstop 00:37) | tests, discover, rank, hydrate, LLM score, sync pull, digest, sync push, email |
 | Weekly, Sat 20:23 UTC | resolve company names to live boards, commit new finds |
 
 ### Needs you

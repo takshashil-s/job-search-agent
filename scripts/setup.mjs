@@ -452,7 +452,7 @@ async function firstRuns(repo) {
   }
   if (!id) fail(`Started, but could not find the run. Watch it at https://github.com/${repo}/actions`);
   note('Finding the job boards of the employers on your profile (usually 10-20 minutes).');
-  note('You can close this window now: the nightly run starts by itself at 01:37 UTC.\n');
+  note('You can close this window now: the nightly run starts by itself every night (22:37 UTC, often later).\n');
   const w = run('gh', ['run', 'watch', id, '-R', repo, '--exit-status', '--interval', '30'], { inherit: true });
   if (!w.ok) fail(`The company discovery failed. Its log: https://github.com/${repo}/actions/runs/${id}`);
   const n = run('gh', ['workflow', 'run', 'discover.yml', '-R', repo]);
