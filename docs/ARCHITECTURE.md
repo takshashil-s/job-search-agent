@@ -22,7 +22,7 @@ semantic one.
 
 ```mermaid
 flowchart LR
-  subgraph cloud["NIGHTLY · GitHub Actions · 01:37 UTC"]
+  subgraph cloud["NIGHTLY · GitHub Actions · 22:37 UTC"]
     D[discover] --> R[rank] --> S[score] --> G[digest]
   end
   subgraph local["ON DEMAND · your browser"]

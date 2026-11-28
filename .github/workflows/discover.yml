@@ -2,19 +2,24 @@ name: Nightly job discovery
 
 on:
   schedule:
-    # 01:37 UTC, with a 03:37 UTC backstop. Shift both to suit the
-    # candidate's morning; keep the odd minutes (reason below).
+    # 22:37 UTC, with a 00:37 UTC backstop. Shift both to suit the
+    # candidate's time zone; keep them two hours apart and on odd minutes.
     #
-    # Two deliberate choices. The odd minute avoids the top of the hour, which
-    # is the most contended slot on shared runners -- the original '0 2' was
-    # dropped outright on its first night. The second cron is a backstop, not
-    # a second digest: if the first run succeeded, the gate job below ends the
-    # backstop within seconds, so it costs about a minute of Actions time.
+    # GitHub starts scheduled runs late when it is busy, often by several
+    # hours: one copy's 01:37 run started at 10:06 and its 03:37 at 13:02.
+    # So schedule well before the morning you want the email: on time, a
+    # 22:37 run emails late evening in Europe; hours late, still by morning
+    # in Europe and Asia.
+    #
+    # The odd minute avoids the top of the hour, the most contended slot on
+    # shared runners -- the original '0 2' was dropped outright on its first
+    # night. The second cron is a backstop, not a second digest: if the first
+    # run succeeded, the gate job below ends it within seconds.
     #
     # GitHub also disables scheduled workflows after 60 days of repository
     # inactivity; the weekly discovery commit resets that timer.
-    - cron: '37 1 * * *'
-    - cron: '37 3 * * *'
+    - cron: '37 22 * * *'
+    - cron: '37 0 * * *'
   workflow_dispatch:
     inputs:
       score_count:
@@ -38,9 +43,16 @@ jobs:
   # The second cron is a backstop for a first run GitHub dropped. When the
   # first one succeeded, the backstop used to repeat all of discovery (16
   # minutes on a large copy) only to find nothing new. A scheduled run now
-  # stops here if another run succeeded in the last 12 hours: the two crons
-  # are hours apart, the nights 24. Runs started by hand always go ahead,
-  # and so does every run if GitHub cannot be asked.
+  # stops here if the search itself succeeded in another run in the last 10
+  # hours: the two crons are two hours apart, the nights 24, and GitHub's
+  # delays shift both runs of a night alike.
+  #
+  # "The search itself": a run this gate skips also ends as "success", so a
+  # run only counts if its discover job succeeded. Counting skipped runs let
+  # one late, skipped backstop make the next night's runs skip too.
+  #
+  # Runs started by hand always go ahead, and so does every run if GitHub
+  # cannot be asked.
   gate:
     if: github.repository != 'takshashil-s/job-search-agent'
     runs-on: ubuntu-latest
@@ -59,12 +71,22 @@ jobs:
           RUN_ID: ${{ github.run_id }}
         run: |
           if [ "$EVENT" != "schedule" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
-          since=$(date -u -d '12 hours ago' +%Y-%m-%dT%H:%M:%SZ)
-          done=$(gh api -X GET "repos/$REPO/actions/workflows/discover.yml/runs" \
+          since=$(date -u -d '10 hours ago' +%Y-%m-%dT%H:%M:%SZ)
+          # On an error gh prints GitHub's message to stdout, so a failed call's output
+          # is thrown away, and only plain numbers are trusted.
+          ids=$(gh api -X GET "repos/$REPO/actions/workflows/discover.yml/runs" \
             -f status=success -f created=">=$since" \
-            --jq "[.workflow_runs[] | select(.id != $RUN_ID)] | length" 2>/dev/null || echo 0)
-          if [ "${done:-0}" -gt 0 ]; then
-            echo "A run already succeeded since $since; this backstop has nothing to do."
+            --jq ".workflow_runs[] | select(.id != $RUN_ID) | .id" 2>/dev/null) || ids=""
+          searched=0
+          for id in $ids; do
+            case "$id" in ''|*[!0-9]*) continue ;; esac
+            n=$(gh api "repos/$REPO/actions/runs/$id/jobs" \
+              --jq '[.jobs[] | select(.name == "discover" and .conclusion == "success")] | length' 2>/dev/null) || n=0
+            case "$n" in ''|*[!0-9]*) n=0 ;; esac
+            if [ "$n" -gt 0 ]; then searched=1; break; fi
+          done
+          if [ "$searched" = 1 ]; then
+            echo "Tonight's search already succeeded (run $id, since $since); this backstop has nothing to do."
             echo "run=false" >> "$GITHUB_OUTPUT"
           else
             echo "run=true" >> "$GITHUB_OUTPUT"
@@ -207,7 +229,7 @@ jobs:
 
       # Save again after the email. The save above runs before email.js
       # records when it last sent, so that record was never kept: every run,
-      # including the 03:37 backstop, re-sent the same roles. A second key,
+      # including the backstop, re-sent the same roles. A second key,
       # because a cache key cannot be overwritten; the restore at the top
       # takes the newest key with this prefix, which is this one.
       - name: Save the record of what was emailed
