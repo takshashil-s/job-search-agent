@@ -26,7 +26,8 @@ It runs entirely on your own free accounts and never applies for you.
   marks employers on the UK, Irish, Canadian, Dutch and Danish government
   registers of licensed sponsors.
 - **Daily email and private dashboard.** Track applications; filter by fit
-  score, posting or found date, place, industry and sponsorship.
+  score, posting or found date, place, industry and sponsorship. A frosted-glass
+  design that works on a phone, with your own colour, roundness and density.
 - **Form prefill.** A Chrome extension fills application forms in your tab. It
   never submits.
 - **Stays current.** The dashboard's About page checks for updates (one click

@@ -96,7 +96,7 @@ Run it again at any point: it keeps everything already done.
 ━━ Step 2 of 9: GitHub ━━
   Signed in to GitHub as "taksh-s". Is this YOUR account? (Y/n): »y
   ✓ Your repository: https://github.com/taksh-s/job-search-agent
-  ✓ Already up to date with takshashil-s/job-search-agent (v1.0.5).
+  ✓ Already up to date with takshashil-s/job-search-agent (v1.1.0).
 
 ━━ Step 3 of 9: Cloudflare ━━
   Signed in to Cloudflare as "taksh@example.com". Is this YOUR account? (Y/n): »y
@@ -189,13 +189,13 @@ const apiRoles = ROLES.map(([co, ti, loc, fit, verdict, level, spon, ind, sal, g
   synced_at: hoursAgo(1), state: i === 1 ? 'applied' : null, note: null, tracked_at: i === 1 ? hoursAgo(2) : null,
 }));
 let saved = null;
-// The About page: this copy is on v1.0.4 and a newer release is out. GitHub's
+// The About page: this copy is on v1.0.8 and a newer release is out. GitHub's
 // answers are stubbed below, so the picture never depends on the live API.
-const ABOUT = { template: 'takshashil-s/job-search-agent', templateVersion: 'v1.0.4', templateSha: 'b6c7b28a0c1d2e3f40516273849a5b6c7d8e9f01',
+const ABOUT = { template: 'takshashil-s/job-search-agent', templateVersion: 'v1.0.8', templateSha: 'f7278d6a0c1d2e3f40516273849a5b6c7d8e9f01',
   commit: '4e1d9c07b2a3f4e5d6c7b8a9f0e1d2c3b4a59687', deployedAt: hoursAgo(26), repo: 'taksh-s/job-search-agent', oneClick: true };
 const release = (tag, h) => ({ tag_name: tag, name: tag, draft: false, prerelease: false, published_at: hoursAgo(h),
   html_url: `https://github.com/takshashil-s/job-search-agent/releases/tag/${tag}` });
-const GITHUB = { '/releases/latest': release('v1.0.5', 3), '/releases': [release('v1.0.5', 3), release('v1.0.4', 20)],
+const GITHUB = { '/releases/latest': release('v1.1.0', 3), '/releases': [release('v1.1.0', 3), release('v1.0.8', 20)],
   compare: { ahead_by: 3 } };
 const server = createServer((req, res) => {
   const path = req.url.split('?')[0];

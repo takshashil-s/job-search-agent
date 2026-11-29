@@ -65,7 +65,7 @@ ${BASE}
    frames its headline numbers: the border carries the shape, the shadow the
    lift. */
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-.stat{background:var(--surface);border:1px solid var(--line);border-radius:12px;
+.stat{background:var(--surface);border:1px solid var(--glass-line);border-radius:var(--r-sm);
   padding:13px 15px;box-shadow:var(--shadow-tile);
   display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
 .stat .v{font-size:27px;font-weight:700;letter-spacing:-.035em;line-height:1.15;
@@ -738,10 +738,11 @@ function donut(){
 function ring(fit,verdict){
   const col={strong:'var(--good)','worth applying':'var(--accent)',
     stretch:'var(--warn)',poor:'var(--bad)'}[verdict]||'var(--muted)';
-  const R=20, C=2*Math.PI*R, dash=fit==null?0:C*(fit/100);
-  return '<div class="ring"><svg width="46" height="46" viewBox="0 0 46 46">'
-    +'<circle cx="23" cy="23" r="'+R+'" fill="none" stroke="var(--line)" stroke-width="3.5"/>'
-    +(fit==null?'':'<circle cx="23" cy="23" r="'+R+'" fill="none" stroke="'+col+'" stroke-width="3.5" '
+  const R=19.5, C=2*Math.PI*R, dash=fit==null?0:C*(fit/100);
+  return '<div class="ring"><svg width="46" height="46" viewBox="0 0 46 46" aria-hidden="true">'
+    +'<circle cx="23" cy="23" r="15.5" fill="var(--bg)"/>'
+    +'<circle cx="23" cy="23" r="'+R+'" fill="none" stroke="var(--soft)" stroke-width="4.5"/>'
+    +(fit==null?'':'<circle cx="23" cy="23" r="'+R+'" fill="none" stroke="'+col+'" stroke-width="4.5" '
       +'stroke-linecap="round" stroke-dasharray="'+dash+' '+(C-dash)+'"/>')
     +'</svg><div class="n"'+(fit==null?' style="color:var(--faint)"':'')+'>'+(fit??'–')+'</div></div>';
 }

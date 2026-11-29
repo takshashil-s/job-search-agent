@@ -57,6 +57,12 @@ ${BASE}
 .tile .v{font-size:29px;font-weight:700;letter-spacing:-.03em;line-height:1.15;margin-top:5px;
   font-variant-numeric:tabular-nums}
 .tile .s{font-size:12.5px;color:var(--muted);margin-top:3px}
+.tile .vrow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+/* A dial repeats the percentage the tile's own text already states. */
+.dial{width:46px;height:46px;flex:none;margin-top:4px}
+.dial circle{fill:none;stroke-width:6}
+.dial .tr{stroke:var(--line2)}
+.dial .arc{stroke:var(--tone,var(--s1));stroke-linecap:round;transition:stroke-dasharray .6s cubic-bezier(.3,.9,.3,1)}
 .panel{padding:18px 20px;margin-bottom:14px}
 .panel h2{font-size:14.5px;font-weight:660}
 .panel .why{color:var(--muted);font-size:13px;margin:3px 0 16px}
@@ -69,8 +75,11 @@ ${BASE}
 .fnrow .lbl{display:flex;align-items:center;justify-content:flex-end;gap:6px;
   font-size:13px;color:var(--muted)}
 .fnrow .lbl .ic14{color:var(--faint)}
-.fntrack{height:30px;position:relative;display:flex;align-items:center}
-.fnbar{height:30px;border-radius:5px;background:var(--s1);min-width:3px;
+.fntrack{height:30px;position:relative;display:flex;align-items:center;
+  background:var(--soft);border-radius:var(--pill);padding:2px}
+.fnbar{height:26px;border-radius:var(--pill);min-width:6px;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--s1) 55%,transparent),var(--s1));
+  box-shadow:0 4px 14px color-mix(in srgb,var(--s1) 22%,transparent);
   transition:width .5s cubic-bezier(.4,0,.2,1)}
 .fnbar.empty{background:repeating-linear-gradient(45deg,var(--line),var(--line) 4px,transparent 4px,transparent 8px);
   width:100%!important;border:1px dashed var(--line2);box-sizing:border-box}
@@ -87,34 +96,36 @@ ${BASE}
 #applied-by{margin-bottom:16px}
 .brow{display:grid;grid-template-columns:104px 1fr auto;gap:12px;align-items:center;font-size:13px}
 .brow .nm{color:var(--muted);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.btrack{background:var(--soft);border-radius:5px;height:19px;overflow:hidden}
-.bfill{height:19px;border-radius:5px;background:var(--s1);min-width:2px;
+.btrack{background:var(--soft);border-radius:var(--pill);height:12px;overflow:hidden}
+.bfill{height:12px;border-radius:var(--pill);min-width:6px;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--s1) 50%,transparent),var(--s1));
   transition:width .45s cubic-bezier(.4,0,.2,1)}
 .brow .n{font-variant-numeric:tabular-nums;color:var(--fg);font-weight:600;min-width:34px;text-align:right}
 
 /* one segmented bar, 2px surface gaps between fills */
-.seg{display:flex;gap:2px;height:30px;border-radius:6px;overflow:hidden;margin-bottom:11px}
-.seg div{min-width:3px;transition:width .45s}
+.seg{display:flex;gap:4px;height:16px;margin-bottom:13px}
+.seg div{min-width:6px;border-radius:var(--pill);transition:width .45s}
 .key{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
 .key span{display:inline-flex;align-items:center;gap:7px}
-.key i{width:11px;height:11px;border-radius:3px;display:inline-block}
+.key i{width:11px;height:11px;border-radius:50%;display:inline-block}
 .key b{color:var(--fg);font-variant-numeric:tabular-nums}
 
 /* cadence strip */
 .days{display:flex;gap:3px;align-items:flex-end;height:68px}
-.day{flex:1;background:var(--soft);border-radius:3px 3px 0 0;position:relative;min-height:3px;
+.day{flex:1;background:var(--soft);border-radius:calc(6px*var(--round)) calc(6px*var(--round)) 3px 3px;position:relative;min-height:3px;
   transition:background .12s}
-.day.has{background:var(--s1)}
+.day.has{background:linear-gradient(180deg,var(--s1),color-mix(in srgb,var(--s1) 40%,transparent))}
 .day:hover::after{content:attr(data-t);position:absolute;bottom:100%;left:50%;
-  transform:translateX(-50%);margin-bottom:6px;background:var(--fg);color:var(--bg);
-  font-size:11.5px;white-space:nowrap;padding:4px 8px;border-radius:5px;z-index:5}
+  transform:translateX(-50%);margin-bottom:6px;background:var(--ink);color:var(--ink-fg);
+  font-size:11.5px;white-space:nowrap;padding:4px 9px;border-radius:var(--pill);z-index:5}
 .dayax{display:flex;justify-content:space-between;font-size:11.5px;color:var(--faint);margin-top:6px}
 
 .histo{display:flex;gap:4px;align-items:flex-end;height:96px}
-.hb{flex:1;background:var(--s1);border-radius:4px 4px 0 0;min-height:2px;position:relative}
+.hb{flex:1;background:linear-gradient(180deg,var(--s1),color-mix(in srgb,var(--s1) 40%,transparent));
+  border-radius:calc(6px*var(--round)) calc(6px*var(--round)) 3px 3px;min-height:2px;position:relative}
 .hb:hover::after{content:attr(data-t);position:absolute;bottom:100%;left:50%;
-  transform:translateX(-50%);margin-bottom:6px;background:var(--fg);color:var(--bg);
-  font-size:11.5px;white-space:nowrap;padding:4px 8px;border-radius:5px;z-index:5}
+  transform:translateX(-50%);margin-bottom:6px;background:var(--ink);color:var(--ink-fg);
+  font-size:11.5px;white-space:nowrap;padding:4px 9px;border-radius:var(--pill);z-index:5}
 .histoax{display:flex;justify-content:space-between;font-size:11.5px;color:var(--faint);margin-top:6px}
 .none{display:flex;align-items:center;gap:8px;color:var(--faint);font-size:13px;padding:14px 0}
 table.tbl{width:100%;border-collapse:collapse;font-size:13px}
@@ -248,12 +259,16 @@ function tiles(){
   const sponsors=roles.filter(r=>r.sponsorship==='offered').length;
   // One hue per tile, from the validated chip inks. Four different measures,
   // four different colours; each one is named right above the number.
-  const t=(k,v,s,ic,tone)=>'<div class="tile card '+tone+'"><div class="k"><span>'+k+'</span>'
-    +ico(ic,'ic14')+'</div><div class="v">'+v+'</div><div class="s">'+s+'</div></div>';
+  const dial=(p)=>{ const R=18,C=2*Math.PI*R,d=C*Math.max(0,Math.min(100,p))/100;
+    return '<svg class="dial" viewBox="0 0 46 46" aria-hidden="true"><circle class="tr" cx="23" cy="23" r="'+R+'"/>'
+      +'<circle class="arc" cx="23" cy="23" r="'+R+'" stroke-dasharray="'+d+' '+(C-d)+'" transform="rotate(-90 23 23)"/></svg>'; };
+  const t=(k,v,s,ic,tone,p)=>'<div class="tile card '+tone+'"><div class="k"><span>'+k+'</span>'
+    +ico(ic,'ic14')+'</div><div class="vrow"><div><div class="v">'+v+'</div><div class="s">'+s+'</div></div>'
+    +(p==null?'':dial(p))+'</div></div>';
   $('tiles').innerHTML=
      t('Applied',applied,applied?'of '+roles.length+' tracked':'none yet','plane','t1')
-    +t('Replies',replies,replies?pct(replies,applied)+'% of applications':'no replies yet','chat','t3')
-    +t('AI-reviewed',scored,scored?pct(scored,roles.length)+'% of the list':'none scored','spark','t4')
+    +t('Replies',replies,replies?pct(replies,applied)+'% of applications':'no replies yet','chat','t3',applied?pct(replies,applied):null)
+    +t('AI-reviewed',scored,scored?pct(scored,roles.length)+'% of the list':'none scored','spark','t4',roles.length?pct(scored,roles.length):null)
     +t('Confirmed sponsors',sponsors,sponsors?'say so in the posting':'none found yet','badge','t2');
 }
 
