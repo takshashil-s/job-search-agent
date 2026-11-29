@@ -44,5 +44,14 @@ t.ok('a failing update stops the run', /tests != 'pass'[\s\S]*?exit 1/.test(wf))
 t.ok('redeploys only with a Cloudflare token, through the account guard',
   /CLOUDFLARE_API_TOKEN: \$\{\{ secrets\.CLOUDFLARE_API_TOKEN \}\}/.test(wf) && /scripts\/wrangler-safe\.mjs deploy/.test(wf));
 t.ok('includes workflow files only with the repository token', /UPDATE_TOKEN != ''/.test(wf) && /--workflows/.test(wf));
+// The code can be current while the dashboard is not (an update pushed from a
+// computer signed in to another Cloudflare account). Update now must still
+// redeploy then, or the dashboard never catches up however often it is pressed.
+t.ok('checks whether the dashboard is behind when there is nothing to apply',
+  /Is the dashboard behind\?\s+id: live\s+if: steps\.apply\.outputs\.changed != 'true'/.test(wf));
+t.ok('by comparing the template the dashboard runs with this copy\'s',
+  wf.includes('/api/about') && wf.includes('templateSha') && wf.includes('.template-version'));
+t.ok('redeploys after a passing update, or when the dashboard is behind',
+  wf.includes("Redeploy the dashboard\n        if: (steps.apply.outputs.changed == 'true' && steps.apply.outputs.tests == 'pass') || steps.live.outputs.behind == 'true'"));
 
 t.done();

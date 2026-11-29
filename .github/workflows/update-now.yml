@@ -66,8 +66,32 @@ jobs:
           git push -q
           cat "$RUNNER_TEMP/summary.md" >> "$GITHUB_STEP_SUMMARY"
 
+      # The code can be current while the dashboard is not: an update applied
+      # with npm run update on a computer that is not signed in to this
+      # copy's Cloudflare account pushes the code but cannot redeploy. With
+      # nothing left to apply, this run used to skip the redeploy, and the
+      # dashboard stayed on the old version however often Update now was
+      # pressed. Ask the dashboard which template it runs; if it cannot say,
+      # redeploy anyway, which is always safe.
+      - name: Is the dashboard behind?
+        id: live
+        if: steps.apply.outputs.changed != 'true'
+        env:
+          DASH_URL: ${{ secrets.DASH_URL }}
+          DASH_TOKEN: ${{ secrets.DASH_TOKEN }}
+        run: |
+          want=$(node -e "process.stdout.write(JSON.parse(require('fs').readFileSync('.template-version','utf8')).sha||'')" 2>/dev/null || true)
+          have=$(curl -fsS -m 20 -H "authorization: Bearer $DASH_TOKEN" "${DASH_URL%/}/api/about" 2>/dev/null | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{console.log(JSON.parse(s).templateSha||'')}catch(e){console.log('')}})" || true)
+          if [ -n "$want" ] && [ "$want" = "$have" ]; then
+            echo "The dashboard already runs this version ($want)."
+            echo "behind=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "The dashboard runs ${have:-an unknown version}; this copy is on ${want:-an unknown version}. Redeploying it."
+            echo "behind=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Redeploy the dashboard
-        if: steps.apply.outputs.changed == 'true' && steps.apply.outputs.tests == 'pass'
+        if: (steps.apply.outputs.changed == 'true' && steps.apply.outputs.tests == 'pass') || steps.live.outputs.behind == 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
