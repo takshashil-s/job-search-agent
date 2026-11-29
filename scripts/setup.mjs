@@ -385,9 +385,11 @@ async function oneClick(repo) {
     note('Opening https://dash.cloudflare.com/profile/api-tokens');
     openUrl('https://dash.cloudflare.com/profile/api-tokens');
   }
+  note('  This is the API Tokens page of your profile (User API Tokens), not Account API Tokens:');
+  note('  only a profile token can confirm the account before each deploy.');
   note('  Create Token -> "Edit Cloudflare Workers" -> Use template.');
-  note('  Add a permission row: Account | D1 | Edit.');
-  note('  Account Resources: your account. Zone Resources: All zones.');
+  note('  Under Developer Platform, also set D1 to Edit.');
+  note('  Account Resources: your account. Zone Resources, if shown: All zones.');
   note('  Continue to summary -> Create Token, and copy it.');
   const cf = await askKey({ label: 'Cloudflare token', saved: env.CLOUDFLARE_API_TOKEN, check: checkCloudflareToken });
 

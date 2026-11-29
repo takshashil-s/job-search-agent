@@ -242,6 +242,52 @@ you to run `npm run update`.
 
 ![The About page after Check for updates: the installed version, the newer release and an Update now button](docs/images/about-page.png)
 
+### Setting up one-click updates later
+
+Skipped it during setup? The easiest way is to run `npm run setup` again and
+answer `y` at **One-click updates**: it keeps everything already done. Or do
+it in a browser, about 10 minutes, signed in to **your own** GitHub and
+Cloudflare accounts:
+
+1. **A GitHub token.** Open <https://github.com/settings/personal-access-tokens/new>.
+   Name it `job agent updates`; expiration up to you (a year is fine).
+   **Repository access:** Only select repositories → your `job-search-agent`.
+   **Repository permissions:** **Actions**, **Contents** and **Workflows** →
+   **Read and write**. Press **Generate token** and copy it (it starts with
+   `github_pat_`).
+2. **A Cloudflare token,** from your **profile**, not your account: open
+   <https://dash.cloudflare.com/profile/api-tokens> (profile icon → **Profile**
+   → **API Tokens**). Only a profile token can confirm the account before each
+   deploy; one made under **Manage Account → Account API Tokens** is refused.
+   **Create Token** → **Edit Cloudflare Workers** → **Use template**. The
+   template turns on about ten permissions under **Developer Platform** and one
+   under **Account & Billing**; keep them, and also set **D1** to **Edit**
+   (type `D1` in the search box). **Account Resources:** your account.
+   **Continue to summary** → **Create Token**, and copy it.
+
+   The deploy needs only these, if you prefer to switch the rest off:
+
+   | Group | Permission | Level |
+   |---|---|---|
+   | Developer Platform | Workers Scripts | Edit |
+   | Developer Platform | D1 | Edit |
+   | Account & Billing | Account Settings | Read |
+   | User | User Details | Read |
+   | User | Memberships | Read |
+
+3. **Save both on GitHub.** Open your repository → **Settings** → **Secrets
+   and variables** → **Actions** → **New repository secret**: `UPDATE_TOKEN`
+   with the GitHub token, then `CLOUDFLARE_API_TOKEN` with the Cloudflare token.
+4. **Give your dashboard the GitHub token,** so it can start an update. On
+   <https://dash.cloudflare.com>: **Workers & Pages** → your dashboard
+   (`job-search-agent`, or the name in `dashboard/wrangler.toml`) →
+   **Settings** → **Variables and Secrets** → **+ Add**. Type **Secret**, name
+   `GITHUB_TOKEN`, value the GitHub token. **Deploy**.
+5. **Try it:** your dashboard → **About** → **Check for updates** → **Update now**.
+
+Do this with your own logins only. Helping someone else? Have them do these
+steps on their accounts; GitHub's terms allow one person per account.
+
 **You don't have to remember.** Every Monday the *Template updates* workflow
 checks for you. When there is something new, it opens a pull request in your
 repository, already tested: press **Merge** on GitHub and the nightly search
@@ -276,6 +322,7 @@ paste your dashboard address and password and press **Save and test**.
 | The *Template updates* workflow opened an issue saying it is not allowed to open pull requests | Open `https://github.com/<you>/job-search-agent/settings/actions`, tick **Allow GitHub Actions to create and approve pull requests**, and save. Or just run `npm run update`. |
 | About page: "Version unknown" | Your copy has not recorded its template version yet. Run `npm run update` once. |
 | About page: "Update now" says GitHub refused the token | The GitHub token expired or lacks a permission. Run `npm run setup` again and make a new one (Actions, Contents and Workflows: read and write, on this repository only). |
+| About page: **Update now** finished, but the dashboard looks the same | Open your repository → **Actions** → **Update now** and read the **Redeploy the dashboard** step. "No CLOUDFLARE_API_TOKEN secret": add it (see *Setting up one-click updates later*). "cannot see account": the Cloudflare token was made under Account API Tokens; make one from your profile's API Tokens page and replace the secret. Then press **Update now** again: since v1.1.1 it redeploys a dashboard that is behind even when there is no new code. |
 | About page: the new version is not live after 25 minutes | Open the link it shows (your repository → **Actions** → **Update now**). A failed run means the update broke a test and nothing changed; run `npm run update` to see why. If it says the dashboard was not redeployed, run `npm run deploy:dash`. |
 | The *Template updates* workflow failed | The latest template breaks a test in your copy, so nothing was offered. Run `npm run update` to see which test; it undoes itself. |
 | `npm error enoent` … `package.json` | You are not in the project folder. Run `cd job-search-agent` first. |
