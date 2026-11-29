@@ -177,6 +177,10 @@ Forgot your workers.dev name? It's shown on the Cloudflare dashboard under
 - **Filter by fit score.** Pick a comparison (≥, >, =, ≤, <, ≠ or between)
   and type a number from 0 to 100, for example *Fit ≥ 75*. Roles without a
   fit score yet are left out while it is on.
+- **Make it yours.** Press **Look** at the bottom of the sidebar (or in the
+  dock at the bottom of the screen on a phone) to pick light or dark, one of
+  five colours or your own, how rounded things are, a more compact layout, and
+  calmer motion. The choice is saved in that browser.
 
   ![The dashboard: an inbox of roles with fit rings, tags and buttons to mark each one](docs/images/dashboard.png)
 
